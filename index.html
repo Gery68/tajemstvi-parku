@@ -41,7 +41,20 @@
         <small id="accuracyValue">Čekám na polohu…</small>
       </div>
 
+      <div id="navigationBox" class="navigation-box hidden">
+        <div class="compass" aria-hidden="true">
+          <span class="compass__north">S</span>
+          <span id="directionArrow" class="direction-arrow">➤</span>
+        </div>
+        <div>
+          <span>Jděte směrem</span>
+          <strong id="directionText">—</strong>
+          <small id="compassHint">Šipka ukazuje směr vůči severu</small>
+        </div>
+      </div>
+
       <button id="locationButton" class="primary-button" type="button">Povolit polohu</button>
+      <a id="mapButton" class="secondary-button hidden" href="#" target="_blank" rel="noopener">Otevřít pěší trasu v mapě</a>
       <button id="retryButton" class="text-button hidden" type="button">Ověřit polohu znovu</button>
       <p id="locationMessage" class="message" role="status"></p>
     </section>

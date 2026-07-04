@@ -25,6 +25,8 @@ let current = Math.min(Number(localStorage.getItem(STORAGE_KEY)) || 0, checkpoin
 let watchId = null;
 let taskOpen = false;
 let soundOn = true;
+let deviceHeading = null;
+let targetBearing = null;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -32,6 +34,7 @@ const els = {
   stationLabel: $("stationLabel"), stationTitle: $("stationTitle"), stationHint: $("stationHint"), statusIcon: $("statusIcon"),
   distanceValue: $("distanceValue"), accuracyValue: $("accuracyValue"), locationButton: $("locationButton"), retryButton: $("retryButton"),
   locationMessage: $("locationMessage"), taskDialog: $("taskDialog"), taskForm: $("taskForm"), taskEmoji: $("taskEmoji"),
+  navigationBox: $("navigationBox"), directionArrow: $("directionArrow"), directionText: $("directionText"), compassHint: $("compassHint"), mapButton: $("mapButton"),
   taskKicker: $("taskKicker"), taskTitle: $("taskTitle"), taskText: $("taskText"), answerArea: $("answerArea"),
   answerMessage: $("answerMessage"), successDialog: $("successDialog"), restartButton: $("restartButton"), soundButton: $("soundButton")
 };
@@ -69,7 +72,44 @@ function distanceMeters(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function beginLocation() {
+function bearingDegrees(lat1, lon1, lat2, lon2) {
+  const toRad = (v) => v * Math.PI / 180;
+  const toDeg = (v) => v * 180 / Math.PI;
+  const dLon = toRad(lon2 - lon1);
+  const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+  const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+
+function cardinalDirection(degrees) {
+  const names = ["na sever", "na severovýchod", "na východ", "na jihovýchod", "na jih", "na jihozápad", "na západ", "na severozápad"];
+  return names[Math.round(degrees / 45) % 8];
+}
+
+function updateDirection() {
+  if (targetBearing === null) return;
+  const rotation = deviceHeading === null ? targetBearing - 90 : targetBearing - deviceHeading - 90;
+  els.directionArrow.style.transform = `rotate(${rotation}deg)`;
+  els.directionText.textContent = cardinalDirection(targetBearing);
+  els.compassHint.textContent = deviceHeading === null ? "Šipka ukazuje směr vůči severu" : "Otáčejte se podle šipky";
+}
+
+function handleOrientation(event) {
+  const heading = typeof event.webkitCompassHeading === "number" ? event.webkitCompassHeading : (typeof event.alpha === "number" ? 360 - event.alpha : null);
+  if (heading !== null) { deviceHeading = heading; updateDirection(); }
+}
+
+async function enableCompass() {
+  try {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+      if (await DeviceOrientationEvent.requestPermission() !== "granted") return;
+    }
+    window.addEventListener("deviceorientationabsolute", handleOrientation, true);
+    window.addEventListener("deviceorientation", handleOrientation, true);
+  } catch (_) { /* Směr vůči severu zůstává použitelný. */ }
+}
+
+async function beginLocation() {
   if (!navigator.geolocation) {
     els.locationMessage.textContent = "Tento telefon bohužel nepodporuje určování polohy.";
     return;
@@ -77,6 +117,7 @@ function beginLocation() {
   els.locationButton.classList.add("hidden");
   els.retryButton.classList.remove("hidden");
   els.locationMessage.textContent = "Hledám vaši polohu…";
+  await enableCompass();
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = navigator.geolocation.watchPosition(handlePosition, handleLocationError, {
     enableHighAccuracy: true, maximumAge: 3000, timeout: 15000
@@ -88,6 +129,11 @@ function handlePosition(position) {
   const target = checkpoints[current];
   const { latitude, longitude, accuracy } = position.coords;
   const distance = distanceMeters(latitude, longitude, target.lat, target.lon);
+  targetBearing = bearingDegrees(latitude, longitude, target.lat, target.lon);
+  els.navigationBox.classList.remove("hidden");
+  els.mapButton.classList.remove("hidden");
+  els.mapButton.href = `https://www.google.com/maps/dir/?api=1&destination=${target.lat},${target.lon}&travelmode=walking`;
+  updateDirection();
   els.distanceValue.textContent = distance < 1000 ? `${Math.round(distance)} m` : `${(distance / 1000).toFixed(1)} km`;
   els.accuracyValue.textContent = `Přesnost GPS přibližně ±${Math.round(accuracy)} m`;
   els.locationMessage.textContent = distance <= ACTIVATION_RADIUS ? "Jste na místě!" : distance < 60 ? "Už jste blízko, rozhlížejte se." : "Pokračujte směrem ke stanovišti.";
@@ -134,6 +180,8 @@ els.taskForm.addEventListener("submit", (event) => {
   chime(740);
   render();
   els.distanceValue.textContent = "—";
+  els.navigationBox.classList.add("hidden");
+  els.mapButton.classList.add("hidden");
   els.accuracyValue.textContent = current < checkpoints.length ? "Hledám další stanoviště…" : "Všechny úkoly splněny";
   if (current >= checkpoints.length) {
     if (watchId !== null) navigator.geolocation.clearWatch(watchId);

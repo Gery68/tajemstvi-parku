@@ -56,9 +56,17 @@ body::before {
 .distance-box { margin: 22px 0 16px; padding: 16px; border-radius: 18px; background: #f0f4e9; }
 .distance-box span, .distance-box small { display: block; color: var(--muted); font-size: .78rem; }
 .distance-box strong { display: block; margin: 3px; font-size: 2rem; color: var(--forest); }
+.navigation-box { display: flex; align-items: center; gap: 17px; margin: -5px 0 18px; padding: 14px; border: 1px solid #dce7d5; border-radius: 18px; text-align: left; background: #fbfdf7; }
+.navigation-box > div:last-child { min-width: 0; }
+.navigation-box span, .navigation-box small { display: block; color: var(--muted); font-size: .78rem; }
+.navigation-box strong { display: block; margin: 3px 0; color: var(--forest); font-size: 1.15rem; }
+.compass { position: relative; width: 76px; height: 76px; flex: 0 0 76px; border: 2px solid #dbe5d5; border-radius: 50%; background: radial-gradient(circle, white 52%, #edf3e8 53%); }
+.compass__north { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); color: #b04a3f !important; font-weight: 900; }
+.direction-arrow { position: absolute; inset: 0; display: grid !important; place-items: center; color: var(--gold) !important; font-size: 2.5rem !important; line-height: 1; transform: rotate(-90deg); transition: transform .35s ease; }
 button { cursor: pointer; font: inherit; }
 .primary-button { width: 100%; min-height: 54px; border: 0; border-radius: 16px; color: white; background: linear-gradient(135deg, var(--forest), #347a4f); box-shadow: 0 9px 20px rgba(37,91,59,.2); font-weight: 800; }
 .primary-button:active { transform: translateY(1px); }
+.secondary-button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; margin-top: 10px; border: 2px solid var(--forest); border-radius: 16px; color: var(--forest); background: transparent; text-decoration: none; font-weight: 800; }
 .text-button { padding: 12px; border: 0; background: transparent; color: var(--forest); font-weight: 700; }
 .hidden { display: none; }
 .message { min-height: 1.3em; margin-bottom: 0; color: var(--muted); font-size: .86rem; }
