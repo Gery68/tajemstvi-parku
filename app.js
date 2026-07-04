@@ -88,7 +88,7 @@ function cardinalDirection(degrees) {
 
 function updateDirection() {
   if (targetBearing === null) return;
-  const rotation = deviceHeading === null ? targetBearing - 90 : targetBearing - deviceHeading - 90;
+  const rotation = deviceHeading === null ? targetBearing : targetBearing - deviceHeading;
   els.directionArrow.style.transform = `rotate(${rotation}deg)`;
   els.directionText.textContent = cardinalDirection(targetBearing);
   els.compassHint.textContent = deviceHeading === null ? "Šipka ukazuje směr vůči severu" : "Otáčejte se podle šipky";
