@@ -1,0 +1,11 @@
+{
+  "name": "Tajemství starého parku",
+  "short_name": "Tajemství parku",
+  "description": "Rodinná výprava za pokladem",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f0df",
+  "theme_color": "#255b3b",
+  "lang": "cs",
+  "icons": []
+}

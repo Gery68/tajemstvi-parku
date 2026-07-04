@@ -1,0 +1,79 @@
+:root {
+  color-scheme: light;
+  --forest: #255b3b;
+  --forest-dark: #183f2a;
+  --leaf: #68a842;
+  --cream: #f6f0df;
+  --paper: #fffdf7;
+  --gold: #e6a23c;
+  --ink: #173329;
+  --muted: #66766d;
+  --shadow: 0 18px 45px rgba(24, 63, 42, .15);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 10% 10%, rgba(104,168,66,.22), transparent 28%),
+    radial-gradient(circle at 90% 35%, rgba(230,162,60,.14), transparent 24%),
+    var(--cream);
+  font-family: ui-rounded, "Segoe UI", system-ui, sans-serif;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: .17;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='70' viewBox='0 0 70 70'%3E%3Cpath d='M8 55c15-5 20-21 17-38M25 34c-8 0-12-4-13-11 8 0 12 4 13 11Zm0-5c7-2 10-7 9-13-7 1-10 6-9 13Z' fill='none' stroke='%23255b3b' stroke-width='1.2'/%3E%3C/svg%3E");
+}
+.app-shell { width: min(100%, 520px); margin: 0 auto; padding: 0 18px 40px; }
+.hero { margin: 0 -18px 22px; padding: max(24px, env(safe-area-inset-top)) 24px 72px; color: white; background: linear-gradient(145deg, var(--forest-dark), var(--forest)); border-radius: 0 0 42px 42px; position: relative; overflow: hidden; }
+.hero::after { content: "🍃"; position: absolute; right: -15px; bottom: -35px; font-size: 130px; opacity: .13; transform: rotate(-18deg); }
+.hero__top, .progress-card__heading { display: flex; align-items: center; justify-content: space-between; }
+.eyebrow, .station-label { text-transform: uppercase; letter-spacing: .14em; font-size: .73rem; font-weight: 800; color: var(--gold); }
+.hero h1 { margin: 15px 0 10px; font-family: Georgia, serif; font-size: clamp(2.4rem, 12vw, 4rem); line-height: .95; font-weight: 500; }
+.hero h1 span { color: #d4e8b5; }
+.hero p { max-width: 360px; margin: 0; line-height: 1.5; color: #e5eee7; }
+.icon-button { width: 42px; height: 42px; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(255,255,255,.1); color: white; font-size: 1.1rem; }
+.progress-card, .quest-card, .tip-card { background: var(--paper); border: 1px solid rgba(37,91,59,.1); box-shadow: var(--shadow); border-radius: 24px; }
+.progress-card { margin-top: -60px; position: relative; padding: 20px; }
+.progress-card__heading span { color: var(--muted); font-size: .9rem; }
+.progress-track { height: 9px; margin: 12px 0 15px; border-radius: 10px; background: #e6eadf; overflow: hidden; }
+.progress-fill { width: 0; height: 100%; background: linear-gradient(90deg, var(--leaf), var(--gold)); transition: width .5s ease; }
+.steps { display: flex; justify-content: space-between; gap: 8px; }
+.step { flex: 1; display: flex; align-items: center; gap: 6px; color: #9aa49e; font-size: .72rem; }
+.step i { display: grid; place-items: center; width: 25px; height: 25px; flex: 0 0 25px; border-radius: 50%; background: #edf0e9; font-style: normal; font-weight: 800; }
+.step.done { color: var(--forest); }.step.done i { background: var(--leaf); color: white; }
+.step.current i { outline: 3px solid rgba(230,162,60,.23); background: var(--gold); color: white; }
+.quest-card { margin-top: 18px; padding: 25px 22px; text-align: center; }
+.status-icon { width: 72px; height: 72px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 50%; font-size: 2rem; background: #eaf2e0; border: 1px dashed var(--leaf); }
+.quest-card h2, .task-dialog h2 { margin: 5px 0 8px; font-family: Georgia, serif; font-size: 1.8rem; }
+.station-hint, .task-text { color: var(--muted); line-height: 1.55; }
+.distance-box { margin: 22px 0 16px; padding: 16px; border-radius: 18px; background: #f0f4e9; }
+.distance-box span, .distance-box small { display: block; color: var(--muted); font-size: .78rem; }
+.distance-box strong { display: block; margin: 3px; font-size: 2rem; color: var(--forest); }
+button { cursor: pointer; font: inherit; }
+.primary-button { width: 100%; min-height: 54px; border: 0; border-radius: 16px; color: white; background: linear-gradient(135deg, var(--forest), #347a4f); box-shadow: 0 9px 20px rgba(37,91,59,.2); font-weight: 800; }
+.primary-button:active { transform: translateY(1px); }
+.text-button { padding: 12px; border: 0; background: transparent; color: var(--forest); font-weight: 700; }
+.hidden { display: none; }
+.message { min-height: 1.3em; margin-bottom: 0; color: var(--muted); font-size: .86rem; }
+.tip-card { display: flex; gap: 13px; margin-top: 18px; padding: 16px 18px; box-shadow: none; }
+.tip-card span { font-size: 1.5rem; }.tip-card p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.45; }.tip-card strong { color: var(--forest); }
+.task-dialog { width: min(calc(100% - 28px), 460px); max-height: 90vh; overflow: auto; padding: 0; border: 0; border-radius: 28px; background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px rgba(13,39,24,.35); }
+.task-dialog::backdrop { background: rgba(13,39,24,.72); backdrop-filter: blur(5px); }
+.task-dialog form, .success-dialog { padding: 26px; text-align: center; }
+.task-dialog__badge { display: inline-block; margin-bottom: 12px; padding: 6px 12px; border-radius: 30px; color: var(--forest); background: #eaf2e0; font-size: .76rem; font-weight: 800; }
+.task-emoji { margin: 4px 0 8px; font-size: 3.5rem; }
+.answer-area { display: grid; gap: 9px; margin: 18px 0; text-align: left; }
+.choice { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid #dce4d8; border-radius: 14px; background: white; font-weight: 650; }
+.choice:has(input:checked) { border-color: var(--leaf); background: #f0f7e9; }
+.choice input { accent-color: var(--forest); width: 20px; height: 20px; }
+.text-answer { width: 100%; padding: 15px; border: 2px solid #dce4d8; border-radius: 14px; text-align: center; text-transform: uppercase; font-size: 1.15rem; }
+.answer-message { min-height: 1.3em; color: #a83d32; font-weight: 700; }
+.success-dialog { text-align: center; }.confetti { color: var(--gold); letter-spacing: .25em; }
+@media (prefers-reduced-motion: no-preference) { .status-icon { animation: float 2.5s ease-in-out infinite; } @keyframes float { 50% { transform: translateY(-5px); } } }

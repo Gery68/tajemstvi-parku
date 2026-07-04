@@ -1,0 +1,174 @@
+const checkpoints = [
+  {
+    lat: 49.057972, lon: 14.428536, name: "Studna přání", emoji: "💧",
+    title: "Hádanka studny",
+    text: "Strážce ukryl první list za číselnou hádanku: Kolik stran má trojúhelník?",
+    type: "choices", choices: ["Dvě", "Tři", "Čtyři"], answer: "Tři"
+  },
+  {
+    lat: 49.057711, lon: 14.428288, name: "Šeptající strom", emoji: "🌳",
+    title: "Řeč stromů",
+    text: "Která část stromu je schovaná pod zemí a pomáhá mu pít vodu?",
+    type: "choices", choices: ["Kořeny", "Koruna", "Kůra"], answer: "Kořeny"
+  },
+  {
+    lat: 49.058011, lon: 14.428098, name: "Brána strážce", emoji: "🗝️",
+    title: "Poslední tajemství",
+    text: "Složte slovo z písmen R – A – K – P. Je to místo, kterým právě procházíte.",
+    type: "text", answer: "PARK"
+  }
+];
+
+const ACTIVATION_RADIUS = 15;
+const STORAGE_KEY = "parkQuestProgress";
+let current = Math.min(Number(localStorage.getItem(STORAGE_KEY)) || 0, checkpoints.length);
+let watchId = null;
+let taskOpen = false;
+let soundOn = true;
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  progressText: $("progressText"), percentText: $("percentText"), progressFill: $("progressFill"), steps: $("steps"),
+  stationLabel: $("stationLabel"), stationTitle: $("stationTitle"), stationHint: $("stationHint"), statusIcon: $("statusIcon"),
+  distanceValue: $("distanceValue"), accuracyValue: $("accuracyValue"), locationButton: $("locationButton"), retryButton: $("retryButton"),
+  locationMessage: $("locationMessage"), taskDialog: $("taskDialog"), taskForm: $("taskForm"), taskEmoji: $("taskEmoji"),
+  taskKicker: $("taskKicker"), taskTitle: $("taskTitle"), taskText: $("taskText"), answerArea: $("answerArea"),
+  answerMessage: $("answerMessage"), successDialog: $("successDialog"), restartButton: $("restartButton"), soundButton: $("soundButton")
+};
+
+function render() {
+  const done = Math.min(current, checkpoints.length);
+  const percent = Math.round(done / checkpoints.length * 100);
+  els.progressText.textContent = `${done} ze ${checkpoints.length} listů`;
+  els.percentText.textContent = `${percent} %`;
+  els.progressFill.style.width = `${percent}%`;
+  els.steps.innerHTML = checkpoints.map((_, i) => `<span class="step ${i < done ? "done" : i === done ? "current" : ""}"><i>${i < done ? "✓" : i + 1}</i><span>Bod ${i + 1}</span></span>`).join("");
+
+  if (current >= checkpoints.length) {
+    els.stationLabel.textContent = "Hotovo";
+    els.stationTitle.textContent = "Poklad nalezen";
+    els.stationHint.textContent = "Výpravu jste úspěšně dokončili.";
+    els.statusIcon.textContent = "🏆";
+    els.distanceValue.textContent = "✓";
+    els.accuracyValue.textContent = "Všechny úkoly splněny";
+    els.locationButton.classList.add("hidden");
+    return;
+  }
+  const point = checkpoints[current];
+  els.stationLabel.textContent = `Stanoviště ${current + 1} ze ${checkpoints.length}`;
+  els.stationTitle.textContent = point.name;
+  els.stationHint.textContent = "Vydejte se k cíli. Úkol se otevře, až budete na místě.";
+  els.statusIcon.textContent = "🧭";
+}
+
+function distanceMeters(lat1, lon1, lat2, lon2) {
+  const toRad = (v) => v * Math.PI / 180;
+  const R = 6371000;
+  const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function beginLocation() {
+  if (!navigator.geolocation) {
+    els.locationMessage.textContent = "Tento telefon bohužel nepodporuje určování polohy.";
+    return;
+  }
+  els.locationButton.classList.add("hidden");
+  els.retryButton.classList.remove("hidden");
+  els.locationMessage.textContent = "Hledám vaši polohu…";
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = navigator.geolocation.watchPosition(handlePosition, handleLocationError, {
+    enableHighAccuracy: true, maximumAge: 3000, timeout: 15000
+  });
+}
+
+function handlePosition(position) {
+  if (current >= checkpoints.length) return;
+  const target = checkpoints[current];
+  const { latitude, longitude, accuracy } = position.coords;
+  const distance = distanceMeters(latitude, longitude, target.lat, target.lon);
+  els.distanceValue.textContent = distance < 1000 ? `${Math.round(distance)} m` : `${(distance / 1000).toFixed(1)} km`;
+  els.accuracyValue.textContent = `Přesnost GPS přibližně ±${Math.round(accuracy)} m`;
+  els.locationMessage.textContent = distance <= ACTIVATION_RADIUS ? "Jste na místě!" : distance < 60 ? "Už jste blízko, rozhlížejte se." : "Pokračujte směrem ke stanovišti.";
+  if (distance <= ACTIVATION_RADIUS && !taskOpen) openTask();
+}
+
+function handleLocationError(error) {
+  const messages = {
+    1: "Poloha nebyla povolena. V nastavení prohlížeče ji prosím zapněte.",
+    2: "Telefon nyní nedokáže určit polohu. Zkuste přejít na otevřené místo.",
+    3: "Určení polohy trvá příliš dlouho. Zkuste to znovu."
+  };
+  els.locationMessage.textContent = messages[error.code] || "Polohu se nepodařilo zjistit.";
+}
+
+function openTask() {
+  const point = checkpoints[current];
+  taskOpen = true;
+  els.taskEmoji.textContent = point.emoji;
+  els.taskKicker.textContent = `Úkol ${current + 1}`;
+  els.taskTitle.textContent = point.title;
+  els.taskText.textContent = point.text;
+  els.answerMessage.textContent = "";
+  els.answerArea.innerHTML = point.type === "choices"
+    ? point.choices.map((choice, i) => `<label class="choice"><input type="radio" name="answer" value="${choice}" ${i === 0 ? "required" : ""}><span>${choice}</span></label>`).join("")
+    : `<input class="text-answer" name="answer" autocomplete="off" placeholder="Napište slovo" required>`;
+  els.taskDialog.showModal();
+  chime(520);
+}
+
+els.taskForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = new FormData(els.taskForm).get("answer")?.trim().toLocaleUpperCase("cs");
+  const expected = checkpoints[current].answer.toLocaleUpperCase("cs");
+  if (value !== expected) {
+    els.answerMessage.textContent = "To ještě není ono. Zkuste to společně znovu.";
+    chime(180);
+    return;
+  }
+  current += 1;
+  localStorage.setItem(STORAGE_KEY, String(current));
+  taskOpen = false;
+  els.taskDialog.close();
+  chime(740);
+  render();
+  els.distanceValue.textContent = "—";
+  els.accuracyValue.textContent = current < checkpoints.length ? "Hledám další stanoviště…" : "Všechny úkoly splněny";
+  if (current >= checkpoints.length) {
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    setTimeout(() => els.successDialog.showModal(), 350);
+  }
+});
+
+function chime(frequency) {
+  if (!soundOn) return;
+  try {
+    const context = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.frequency.value = frequency;
+    oscillator.type = "sine";
+    gain.gain.setValueAtTime(.08, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .25);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start(); oscillator.stop(context.currentTime + .25);
+  } catch (_) { /* Zvuk je pouze doplněk. */ }
+}
+
+els.locationButton.addEventListener("click", beginLocation);
+els.retryButton.addEventListener("click", beginLocation);
+els.restartButton.addEventListener("click", () => {
+  current = 0; localStorage.removeItem(STORAGE_KEY); els.successDialog.close(); render(); beginLocation();
+});
+els.soundButton.addEventListener("click", () => {
+  soundOn = !soundOn; els.soundButton.textContent = soundOn ? "🔊" : "🔇";
+});
+
+// Testovací zkratka funguje pouze lokálně: klávesa L simuluje příchod na místo.
+document.addEventListener("keydown", (event) => {
+  if ((location.hostname === "localhost" || location.hostname === "127.0.0.1") && event.key.toLowerCase() === "l" && current < checkpoints.length) openTask();
+});
+
+render();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("service-worker.js");
