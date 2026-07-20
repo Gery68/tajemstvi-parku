@@ -3,6 +3,7 @@ const checkpoints = [
     lat: 49.057972, lon: 14.428536, name: "Studna přání", emoji: "💧",
     title: "Hádanka studny",
     text: "Strážce ukryl první list za číselnou hádanku: Kolik stran má trojúhelník?",
+    video: "assets/video-studna-prani.mp4",
     type: "choices", choices: ["Dvě", "Tři", "Čtyři"], answer: "Tři"
   },
   {
@@ -39,7 +40,7 @@ const els = {
   taskKicker: $("taskKicker"), taskTitle: $("taskTitle"), taskText: $("taskText"), answerArea: $("answerArea"),
   answerMessage: $("answerMessage"), successDialog: $("successDialog"), restartButton: $("restartButton"), soundButton: $("soundButton"),
   guideAvatar: $("guideAvatar"), guideLine: $("guideLine"), speakButton: $("speakButton"), testPanel: $("testPanel"), testOpenTaskButton: $("testOpenTaskButton"),
-  testNextButton: $("testNextButton"), testResetButton: $("testResetButton")
+  testNextButton: $("testNextButton"), testResetButton: $("testResetButton"), taskVideo: $("taskVideo")
 };
 
 function render() {
@@ -169,6 +170,7 @@ function stopSpeech() {
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   if (els.speakButton) els.speakButton.textContent = "🔊 Přečíst úkol";
   if (els.guideAvatar) els.guideAvatar.classList.remove("speaking");
+  if (els.taskVideo) els.taskVideo.pause();
 }
 
 function speakTask() {
@@ -213,6 +215,13 @@ function openTask() {
   els.guideLine.textContent = `Jsem lišák Větvík. Našel jsem stopu u místa ${point.name}.`;
   els.speakButton.disabled = !("speechSynthesis" in window);
   els.speakButton.textContent = "🔊 Přečíst úkol";
+  if (point.video) {
+    els.taskVideo.src = point.video;
+    els.taskVideo.classList.remove("hidden");
+  } else {
+    els.taskVideo.removeAttribute("src");
+    els.taskVideo.classList.add("hidden");
+  }
   els.answerMessage.textContent = "";
   els.answerArea.innerHTML = point.type === "choices"
     ? point.choices.map((choice, i) => `<label class="choice"><input type="radio" name="answer" value="${choice}" ${i === 0 ? "required" : ""}><span>${choice}</span></label>`).join("")
