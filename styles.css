@@ -98,7 +98,7 @@ button { cursor: pointer; font: inherit; }
 .guide-speech p { margin: 3px 0 9px; color: var(--muted); font-size: .86rem; line-height: 1.35; }
 .speak-button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 13px; border: 0; border-radius: 999px; color: white; background: linear-gradient(135deg, var(--gold), #d9822b); font-weight: 800; box-shadow: 0 7px 14px rgba(230,162,60,.22); }
 .speak-button:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
-.task-video { display: block; width: 100%; margin: 0 0 16px; border-radius: 18px; background: #173329; box-shadow: 0 12px 25px rgba(24,63,42,.18); }
+.task-video { display: block; width: 100%; height: min(48vw, 210px); margin: 0 0 16px; border-radius: 18px; background: #173329; box-shadow: 0 12px 25px rgba(24,63,42,.18); object-fit: cover; }
 .task-emoji { margin: 4px 0 8px; font-size: 3.5rem; }
 .answer-area { display: grid; gap: 9px; margin: 18px 0; text-align: left; }
 .choice { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid #dce4d8; border-radius: 14px; background: white; font-weight: 650; }

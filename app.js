@@ -39,7 +39,7 @@ const els = {
   navigationBox: $("navigationBox"), directionArrow: $("directionArrow"), directionText: $("directionText"), compassHint: $("compassHint"), mapButton: $("mapButton"),
   taskKicker: $("taskKicker"), taskTitle: $("taskTitle"), taskText: $("taskText"), answerArea: $("answerArea"),
   answerMessage: $("answerMessage"), successDialog: $("successDialog"), restartButton: $("restartButton"), soundButton: $("soundButton"),
-  guideAvatar: $("guideAvatar"), guideLine: $("guideLine"), speakButton: $("speakButton"), testPanel: $("testPanel"), testOpenTaskButton: $("testOpenTaskButton"),
+  guideCard: $("guideCard"), guideAvatar: $("guideAvatar"), guideLine: $("guideLine"), speakButton: $("speakButton"), testPanel: $("testPanel"), testOpenTaskButton: $("testOpenTaskButton"),
   testNextButton: $("testNextButton"), testResetButton: $("testResetButton"), taskVideo: $("taskVideo")
 };
 
@@ -218,9 +218,11 @@ function openTask() {
   if (point.video) {
     els.taskVideo.src = point.video;
     els.taskVideo.classList.remove("hidden");
+    els.guideCard.classList.add("hidden");
   } else {
     els.taskVideo.removeAttribute("src");
     els.taskVideo.classList.add("hidden");
+    els.guideCard.classList.remove("hidden");
   }
   els.answerMessage.textContent = "";
   els.answerArea.innerHTML = point.type === "choices"
