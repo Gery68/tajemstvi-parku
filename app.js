@@ -21,6 +21,7 @@ const checkpoints = [
 
 const ACTIVATION_RADIUS = 15;
 const STORAGE_KEY = "parkQuestProgress";
+const TEST_MODE = new URLSearchParams(location.search).get("test") === "1" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
 let current = Math.min(Number(localStorage.getItem(STORAGE_KEY)) || 0, checkpoints.length);
 let watchId = null;
 let taskOpen = false;
@@ -36,7 +37,9 @@ const els = {
   locationMessage: $("locationMessage"), taskDialog: $("taskDialog"), taskForm: $("taskForm"), taskEmoji: $("taskEmoji"),
   navigationBox: $("navigationBox"), directionArrow: $("directionArrow"), directionText: $("directionText"), compassHint: $("compassHint"), mapButton: $("mapButton"),
   taskKicker: $("taskKicker"), taskTitle: $("taskTitle"), taskText: $("taskText"), answerArea: $("answerArea"),
-  answerMessage: $("answerMessage"), successDialog: $("successDialog"), restartButton: $("restartButton"), soundButton: $("soundButton")
+  answerMessage: $("answerMessage"), successDialog: $("successDialog"), restartButton: $("restartButton"), soundButton: $("soundButton"),
+  guideLine: $("guideLine"), speakButton: $("speakButton"), testPanel: $("testPanel"), testOpenTaskButton: $("testOpenTaskButton"),
+  testNextButton: $("testNextButton"), testResetButton: $("testResetButton")
 };
 
 function render() {
@@ -55,6 +58,7 @@ function render() {
     els.distanceValue.textContent = "✓";
     els.accuracyValue.textContent = "Všechny úkoly splněny";
     els.locationButton.classList.add("hidden");
+    renderTestPanel();
     return;
   }
   const point = checkpoints[current];
@@ -62,6 +66,14 @@ function render() {
   els.stationTitle.textContent = point.name;
   els.stationHint.textContent = "Vydejte se k cíli. Úkol se otevře, až budete na místě.";
   els.statusIcon.textContent = "🧭";
+  renderTestPanel();
+}
+
+function renderTestPanel() {
+  if (!TEST_MODE) return;
+  els.testPanel.classList.remove("hidden");
+  els.testOpenTaskButton.disabled = current >= checkpoints.length;
+  els.testNextButton.disabled = current >= checkpoints.length;
 }
 
 function distanceMeters(lat1, lon1, lat2, lon2) {
@@ -149,6 +161,40 @@ function handleLocationError(error) {
   els.locationMessage.textContent = messages[error.code] || "Polohu se nepodařilo zjistit.";
 }
 
+function guideIntro(point) {
+  return `Ahoj, já jsem lišák Větvík. Jste u místa ${point.name}. Poslouchejte pozorně: ${point.text}`;
+}
+
+function stopSpeech() {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (els.speakButton) els.speakButton.textContent = "🔊 Přečíst úkol";
+}
+
+function speakTask() {
+  if (!("speechSynthesis" in window)) {
+    els.guideLine.textContent = "Tenhle telefon bohužel neumí přečíst text nahlas.";
+    els.speakButton.disabled = true;
+    return;
+  }
+  if (!soundOn) {
+    els.guideLine.textContent = "Zvuk je vypnutý. Zapněte ho tlačítkem nahoře.";
+    return;
+  }
+  const point = checkpoints[current];
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(guideIntro(point));
+  utterance.lang = "cs-CZ";
+  utterance.rate = 0.9;
+  utterance.pitch = 1.1;
+  utterance.onstart = () => { els.speakButton.textContent = "🛑 Zastavit čtení"; };
+  utterance.onend = () => { els.speakButton.textContent = "🔊 Přečíst úkol"; };
+  utterance.onerror = () => {
+    els.speakButton.textContent = "🔊 Přečíst úkol";
+    els.guideLine.textContent = "Hlas se nepodařilo spustit. Zkuste klepnout ještě jednou.";
+  };
+  window.speechSynthesis.speak(utterance);
+}
+
 function openTask() {
   const point = checkpoints[current];
   taskOpen = true;
@@ -156,6 +202,9 @@ function openTask() {
   els.taskKicker.textContent = `Úkol ${current + 1}`;
   els.taskTitle.textContent = point.title;
   els.taskText.textContent = point.text;
+  els.guideLine.textContent = `Jsem lišák Větvík. Našel jsem stopu u místa ${point.name}.`;
+  els.speakButton.disabled = !("speechSynthesis" in window);
+  els.speakButton.textContent = "🔊 Přečíst úkol";
   els.answerMessage.textContent = "";
   els.answerArea.innerHTML = point.type === "choices"
     ? point.choices.map((choice, i) => `<label class="choice"><input type="radio" name="answer" value="${choice}" ${i === 0 ? "required" : ""}><span>${choice}</span></label>`).join("")
@@ -166,6 +215,7 @@ function openTask() {
 
 els.taskForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  stopSpeech();
   const value = new FormData(els.taskForm).get("answer")?.trim().toLocaleUpperCase("cs");
   const expected = checkpoints[current].answer.toLocaleUpperCase("cs");
   if (value !== expected) {
@@ -207,15 +257,42 @@ function chime(frequency) {
 els.locationButton.addEventListener("click", beginLocation);
 els.retryButton.addEventListener("click", beginLocation);
 els.restartButton.addEventListener("click", () => {
-  current = 0; localStorage.removeItem(STORAGE_KEY); els.successDialog.close(); render(); beginLocation();
+  stopSpeech(); current = 0; localStorage.removeItem(STORAGE_KEY); els.successDialog.close(); render(); beginLocation();
 });
 els.soundButton.addEventListener("click", () => {
   soundOn = !soundOn; els.soundButton.textContent = soundOn ? "🔊" : "🔇";
+  if (!soundOn) stopSpeech();
+});
+els.speakButton.addEventListener("click", () => {
+  if ("speechSynthesis" in window && window.speechSynthesis.speaking) stopSpeech();
+  else speakTask();
+});
+els.testOpenTaskButton.addEventListener("click", () => {
+  if (current < checkpoints.length && !taskOpen) openTask();
+});
+els.testNextButton.addEventListener("click", () => {
+  if (current >= checkpoints.length) return;
+  stopSpeech();
+  taskOpen = false;
+  if (els.taskDialog.open) els.taskDialog.close();
+  current += 1;
+  localStorage.setItem(STORAGE_KEY, String(current));
+  render();
+  if (current >= checkpoints.length) setTimeout(() => els.successDialog.showModal(), 200);
+});
+els.testResetButton.addEventListener("click", () => {
+  stopSpeech();
+  taskOpen = false;
+  if (els.taskDialog.open) els.taskDialog.close();
+  if (els.successDialog.open) els.successDialog.close();
+  current = 0;
+  localStorage.removeItem(STORAGE_KEY);
+  render();
 });
 
 // Testovací zkratka funguje pouze lokálně: klávesa L simuluje příchod na místo.
 document.addEventListener("keydown", (event) => {
-  if ((location.hostname === "localhost" || location.hostname === "127.0.0.1") && event.key.toLowerCase() === "l" && current < checkpoints.length) openTask();
+  if (TEST_MODE && event.key.toLowerCase() === "l" && current < checkpoints.length) openTask();
 });
 
 render();

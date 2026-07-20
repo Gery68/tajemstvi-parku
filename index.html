@@ -67,11 +67,26 @@
       <span>🌿</span>
       <p><strong>Malá rada</strong><br>Jděte pomalu a rozhlížejte se. Poklad nikam neuteče.</p>
     </section>
+
+    <section id="testPanel" class="test-panel hidden" aria-label="Testovací režim">
+      <p><strong>Testovací režim</strong><br>Tady můžete doma zkoušet úkoly bez chození po parku.</p>
+      <button id="testOpenTaskButton" class="secondary-button" type="button">Otevřít aktuální úkol</button>
+      <button id="testNextButton" class="text-button" type="button">Přejít na další stanoviště</button>
+      <button id="testResetButton" class="text-button" type="button">Začít test od začátku</button>
+    </section>
   </main>
 
   <dialog id="taskDialog" class="task-dialog">
     <form id="taskForm" method="dialog">
       <div class="task-dialog__badge">Nalezeno!</div>
+      <div class="guide-card" aria-label="Lesní průvodce">
+        <div class="guide-avatar" aria-hidden="true">🦊</div>
+        <div class="guide-speech">
+          <strong>Lišák Větvík</strong>
+          <p id="guideLine">Našel jsem stopu. Poslechněte si úkol.</p>
+          <button id="speakButton" class="speak-button" type="button">🔊 Přečíst úkol</button>
+        </div>
+      </div>
       <div id="taskEmoji" class="task-emoji">🍃</div>
       <p id="taskKicker" class="station-label">Úkol 1</p>
       <h2 id="taskTitle">Hádanka studny</h2>
