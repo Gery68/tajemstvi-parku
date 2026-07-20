@@ -38,7 +38,7 @@ const els = {
   navigationBox: $("navigationBox"), directionArrow: $("directionArrow"), directionText: $("directionText"), compassHint: $("compassHint"), mapButton: $("mapButton"),
   taskKicker: $("taskKicker"), taskTitle: $("taskTitle"), taskText: $("taskText"), answerArea: $("answerArea"),
   answerMessage: $("answerMessage"), successDialog: $("successDialog"), restartButton: $("restartButton"), soundButton: $("soundButton"),
-  guideLine: $("guideLine"), speakButton: $("speakButton"), testPanel: $("testPanel"), testOpenTaskButton: $("testOpenTaskButton"),
+  guideAvatar: $("guideAvatar"), guideLine: $("guideLine"), speakButton: $("speakButton"), testPanel: $("testPanel"), testOpenTaskButton: $("testOpenTaskButton"),
   testNextButton: $("testNextButton"), testResetButton: $("testResetButton")
 };
 
@@ -168,6 +168,7 @@ function guideIntro(point) {
 function stopSpeech() {
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   if (els.speakButton) els.speakButton.textContent = "🔊 Přečíst úkol";
+  if (els.guideAvatar) els.guideAvatar.classList.remove("speaking");
 }
 
 function speakTask() {
@@ -186,10 +187,17 @@ function speakTask() {
   utterance.lang = "cs-CZ";
   utterance.rate = 0.9;
   utterance.pitch = 1.1;
-  utterance.onstart = () => { els.speakButton.textContent = "🛑 Zastavit čtení"; };
-  utterance.onend = () => { els.speakButton.textContent = "🔊 Přečíst úkol"; };
+  utterance.onstart = () => {
+    els.speakButton.textContent = "🛑 Zastavit čtení";
+    els.guideAvatar.classList.add("speaking");
+  };
+  utterance.onend = () => {
+    els.speakButton.textContent = "🔊 Přečíst úkol";
+    els.guideAvatar.classList.remove("speaking");
+  };
   utterance.onerror = () => {
     els.speakButton.textContent = "🔊 Přečíst úkol";
+    els.guideAvatar.classList.remove("speaking");
     els.guideLine.textContent = "Hlas se nepodařilo spustit. Zkuste klepnout ještě jednou.";
   };
   window.speechSynthesis.speak(utterance);

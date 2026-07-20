@@ -90,7 +90,25 @@ button { cursor: pointer; font: inherit; }
 .task-dialog form, .success-dialog { padding: 26px; text-align: center; }
 .task-dialog__badge { display: inline-block; margin-bottom: 12px; padding: 6px 12px; border-radius: 30px; color: var(--forest); background: #eaf2e0; font-size: .76rem; font-weight: 800; }
 .guide-card { display: flex; align-items: center; gap: 12px; margin: 4px 0 18px; padding: 12px; border: 1px solid #dce7d5; border-radius: 20px; background: #f7fbf1; text-align: left; }
-.guide-avatar { width: 64px; height: 64px; flex: 0 0 64px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(145deg, #fff4dc, #e8f0e1); border: 2px solid #fff; box-shadow: 0 8px 18px rgba(37,91,59,.16); font-size: 2.4rem; }
+.guide-avatar { position: relative; width: 82px; height: 82px; flex: 0 0 82px; border-radius: 50%; background: linear-gradient(145deg, #fff4dc, #e8f0e1); border: 2px solid #fff; box-shadow: 0 8px 18px rgba(37,91,59,.16); animation: guide-bob 2.6s ease-in-out infinite; }
+.fox-head { position: absolute; z-index: 2; left: 15px; top: 16px; width: 52px; height: 48px; border-radius: 48% 48% 52% 52%; background: #d9822b; box-shadow: inset 0 -10px 0 rgba(156,83,25,.12); }
+.fox-head::before, .fox-head::after { content: ""; position: absolute; bottom: 1px; width: 24px; height: 24px; border-radius: 50%; background: #fff2df; }
+.fox-head::before { left: 6px; transform: rotate(26deg); }
+.fox-head::after { right: 6px; transform: rotate(-26deg); }
+.fox-ear { position: absolute; z-index: 1; top: 7px; width: 25px; height: 29px; background: #c66d24; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.fox-ear::after { content: ""; position: absolute; left: 7px; top: 9px; width: 11px; height: 14px; background: #ffe2bd; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.fox-ear--left { left: 14px; transform: rotate(-24deg); }
+.fox-ear--right { right: 14px; transform: rotate(24deg); }
+.fox-eye { position: absolute; z-index: 4; top: 18px; width: 6px; height: 8px; border-radius: 50%; background: #3b2419; animation: fox-blink 4.5s infinite; }
+.fox-eye--left { left: 16px; }
+.fox-eye--right { right: 16px; }
+.fox-cheek { position: absolute; z-index: 3; bottom: 8px; width: 14px; height: 12px; border-radius: 50%; background: rgba(255,231,196,.75); }
+.fox-cheek--left { left: 9px; }
+.fox-cheek--right { right: 9px; }
+.fox-nose { position: absolute; z-index: 5; left: 50%; bottom: 13px; width: 10px; height: 8px; border-radius: 50% 50% 60% 60%; background: #3b2419; transform: translateX(-50%); }
+.fox-mouth { position: absolute; z-index: 5; left: 50%; bottom: 7px; width: 12px; height: 5px; border-bottom: 2px solid #3b2419; border-radius: 0 0 12px 12px; transform: translateX(-50%); }
+.guide-avatar.speaking .fox-mouth { height: 9px; border: 2px solid #3b2419; border-top: 0; background: #7a332b; animation: fox-talk .28s ease-in-out infinite; }
+.fox-tail { position: absolute; z-index: 0; right: 2px; bottom: 12px; width: 28px; height: 42px; border-radius: 80% 20% 80% 20%; background: linear-gradient(145deg, #d9822b 0 64%, #fff2df 65%); transform: rotate(34deg); transform-origin: bottom left; animation: tail-wag 1.8s ease-in-out infinite; }
 .guide-speech { min-width: 0; }
 .guide-speech strong { display: block; color: var(--forest); font-size: 1rem; }
 .guide-speech p { margin: 3px 0 9px; color: var(--muted); font-size: .86rem; line-height: 1.35; }
@@ -104,4 +122,11 @@ button { cursor: pointer; font: inherit; }
 .text-answer { width: 100%; padding: 15px; border: 2px solid #dce4d8; border-radius: 14px; text-align: center; text-transform: uppercase; font-size: 1.15rem; }
 .answer-message { min-height: 1.3em; color: #a83d32; font-weight: 700; }
 .success-dialog { text-align: center; }.confetti { color: var(--gold); letter-spacing: .25em; }
-@media (prefers-reduced-motion: no-preference) { .status-icon { animation: float 2.5s ease-in-out infinite; } @keyframes float { 50% { transform: translateY(-5px); } } }
+@media (prefers-reduced-motion: no-preference) {
+  .status-icon { animation: float 2.5s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-5px); } }
+  @keyframes guide-bob { 50% { transform: translateY(-4px); } }
+  @keyframes tail-wag { 50% { transform: rotate(18deg); } }
+  @keyframes fox-talk { 50% { height: 4px; background: transparent; } }
+  @keyframes fox-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
+}
