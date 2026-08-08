@@ -23,6 +23,7 @@ const checkpoints = [
 const ACTIVATION_RADIUS = 15;
 const STORAGE_KEY = "parkQuestProgress";
 const TEST_MODE = new URLSearchParams(location.search).get("test") === "1" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+const APP_VERSION = "12";
 let current = Math.min(Number(localStorage.getItem(STORAGE_KEY)) || 0, checkpoints.length);
 let watchId = null;
 let taskOpen = false;
@@ -77,6 +78,18 @@ function renderTestPanel() {
   els.testOpenTaskButton.disabled = current >= checkpoints.length;
   els.testNextButton.disabled = current >= checkpoints.length;
 }
+
+window.parkQuestTestVideo = function parkQuestTestVideo() {
+  stopSpeech();
+  stopVideo();
+  taskOpen = false;
+  if (els.taskDialog.open) els.taskDialog.close();
+  if (els.successDialog.open) els.successDialog.close();
+  current = 0;
+  localStorage.setItem(STORAGE_KEY, "0");
+  render();
+  openTask();
+};
 
 function distanceMeters(lat1, lon1, lat2, lon2) {
   const toRad = (v) => v * Math.PI / 180;
@@ -320,17 +333,7 @@ els.taskVideo.addEventListener("ended", () => {
 els.testOpenTaskButton.addEventListener("click", () => {
   if (current < checkpoints.length && !taskOpen) openTask();
 });
-els.testVideoButton.addEventListener("click", () => {
-  stopSpeech();
-  stopVideo();
-  taskOpen = false;
-  if (els.taskDialog.open) els.taskDialog.close();
-  if (els.successDialog.open) els.successDialog.close();
-  current = 0;
-  localStorage.setItem(STORAGE_KEY, "0");
-  render();
-  openTask();
-});
+els.testVideoButton.addEventListener("click", window.parkQuestTestVideo);
 els.testNextButton.addEventListener("click", () => {
   if (current >= checkpoints.length) return;
   stopSpeech();
@@ -359,4 +362,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 render();
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("service-worker.js");
+console.info(`Tajemství parku – verze ${APP_VERSION}`);
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("service-worker.js?v=12").then((registration) => registration.update());
+}

@@ -70,7 +70,7 @@
 
     <section id="testPanel" class="test-panel hidden" aria-label="Testovací režim">
       <p><strong>Testovací režim</strong><br>Tady můžete doma zkoušet úkoly bez chození po parku.</p>
-      <button id="testVideoButton" class="primary-button" type="button">Vyzkoušet video 1</button>
+      <button id="testVideoButton" class="primary-button" type="button" onclick="window.parkQuestTestVideo && window.parkQuestTestVideo()">Vyzkoušet video 1</button>
       <button id="testOpenTaskButton" class="secondary-button" type="button">Otevřít aktuální úkol</button>
       <button id="testNextButton" class="text-button" type="button">Přejít na další stanoviště</button>
       <button id="testResetButton" class="text-button" type="button">Začít test od začátku</button>
@@ -114,6 +114,6 @@
     <button id="restartButton" class="primary-button" type="button">Hrát znovu</button>
   </dialog>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
