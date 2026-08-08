@@ -40,7 +40,7 @@ const els = {
   taskKicker: $("taskKicker"), taskTitle: $("taskTitle"), taskText: $("taskText"), answerArea: $("answerArea"),
   answerMessage: $("answerMessage"), successDialog: $("successDialog"), restartButton: $("restartButton"), soundButton: $("soundButton"),
   guideCard: $("guideCard"), guideAvatar: $("guideAvatar"), guideLine: $("guideLine"), speakButton: $("speakButton"), testPanel: $("testPanel"), testOpenTaskButton: $("testOpenTaskButton"),
-  testNextButton: $("testNextButton"), testResetButton: $("testResetButton"), videoPanel: $("videoPanel"), taskVideo: $("taskVideo"),
+  testNextButton: $("testNextButton"), testResetButton: $("testResetButton"), testVideoButton: $("testVideoButton"), videoPanel: $("videoPanel"), taskVideo: $("taskVideo"),
   playVideoButton: $("playVideoButton"), videoHint: $("videoHint")
 };
 
@@ -319,6 +319,17 @@ els.taskVideo.addEventListener("ended", () => {
 });
 els.testOpenTaskButton.addEventListener("click", () => {
   if (current < checkpoints.length && !taskOpen) openTask();
+});
+els.testVideoButton.addEventListener("click", () => {
+  stopSpeech();
+  stopVideo();
+  taskOpen = false;
+  if (els.taskDialog.open) els.taskDialog.close();
+  if (els.successDialog.open) els.successDialog.close();
+  current = 0;
+  localStorage.setItem(STORAGE_KEY, "0");
+  render();
+  openTask();
 });
 els.testNextButton.addEventListener("click", () => {
   if (current >= checkpoints.length) return;

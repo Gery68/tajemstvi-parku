@@ -84,6 +84,7 @@ button { cursor: pointer; font: inherit; }
 .test-panel { margin-top: 18px; padding: 16px; border: 2px dashed var(--gold); border-radius: 22px; background: #fff8e8; text-align: center; }
 .test-panel p { margin: 0 0 12px; color: var(--muted); font-size: .9rem; line-height: 1.45; }
 .test-panel strong { color: var(--forest); }
+.test-panel .primary-button { margin-bottom: 10px; }
 .test-panel .secondary-button { margin-top: 0; background: white; }
 .task-dialog { width: min(calc(100% - 28px), 460px); max-height: 90vh; overflow: auto; padding: 0; border: 0; border-radius: 28px; background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px rgba(13,39,24,.35); }
 .task-dialog::backdrop { background: rgba(13,39,24,.72); backdrop-filter: blur(5px); }
