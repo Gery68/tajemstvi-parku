@@ -23,7 +23,7 @@ const checkpoints = [
 const ACTIVATION_RADIUS = 15;
 const STORAGE_KEY = "parkQuestProgress";
 const TEST_MODE = new URLSearchParams(location.search).get("test") === "1" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
-const APP_VERSION = "13";
+const APP_VERSION = "15";
 let current = Math.min(Number(localStorage.getItem(STORAGE_KEY)) || 0, checkpoints.length);
 let watchId = null;
 let taskOpen = false;
@@ -248,6 +248,7 @@ function openTask() {
   els.speakButton.disabled = !("speechSynthesis" in window);
   els.speakButton.textContent = "🔊 Přečíst úkol";
   if (point.video) {
+    els.taskForm.classList.add("has-video");
     els.taskVideo.src = point.video;
     els.videoPanel.classList.remove("hidden");
     els.playVideoButton.classList.remove("hidden");
@@ -255,6 +256,7 @@ function openTask() {
     els.guideCard.classList.add("hidden");
     els.taskEmoji.classList.add("hidden");
   } else {
+    els.taskForm.classList.remove("has-video");
     els.taskVideo.removeAttribute("src");
     els.videoPanel.classList.add("hidden");
     els.guideCard.classList.remove("hidden");
@@ -364,5 +366,5 @@ document.addEventListener("keydown", (event) => {
 render();
 console.info(`Tajemství parku – verze ${APP_VERSION}`);
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("service-worker.js?v=13").then((registration) => registration.update());
+  navigator.serviceWorker.register("service-worker.js?v=15").then((registration) => registration.update());
 }

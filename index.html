@@ -7,7 +7,7 @@
   <meta name="description" content="Rodinná výprava za pokladem v parku">
   <title>Tajemství parku</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
   <main class="app-shell">
@@ -91,7 +91,9 @@
         </div>
       </div>
       <div id="videoPanel" class="video-panel hidden">
-        <video id="taskVideo" class="task-video" controls playsinline preload="metadata"></video>
+        <div class="video-frame">
+          <video id="taskVideo" class="task-video" controls playsinline preload="metadata"></video>
+        </div>
         <button id="playVideoButton" class="video-play-button" type="button">▶ Spustit video s úkolem</button>
         <p id="videoHint" class="video-hint">Nejdřív si pusťte video. Lišák Větvík vám řekne úkol.</p>
       </div>
@@ -114,6 +116,6 @@
     <button id="restartButton" class="primary-button" type="button">Hrát znovu</button>
   </dialog>
 
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
