@@ -164,7 +164,7 @@ function handleLocationError(error) {
 }
 
 function guideIntro(point) {
-  return `Ahoj, já jsem lišák Větvík. Jste u místa ${point.name}. Poslouchejte pozorně: ${point.text}`;
+  return `Ahoj, já jsem lišák Debil. Jste u místa ${point.name}. Poslouchejte pozorně: ${point.text}`;
 }
 
 function stopSpeech() {
@@ -231,14 +231,14 @@ function openTask() {
   els.taskKicker.textContent = `Úkol ${current + 1}`;
   els.taskTitle.textContent = point.title;
   els.taskText.textContent = point.text;
-  els.guideLine.textContent = `Jsem lišák Větvík. Našel jsem stopu u místa ${point.name}.`;
+  els.guideLine.textContent = `Jsem lišák Debil. Našel jsem stopu u místa ${point.name}.`;
   els.speakButton.disabled = !("speechSynthesis" in window);
   els.speakButton.textContent = "🔊 Přečíst úkol";
   if (point.video) {
     els.taskVideo.src = point.video;
     els.videoPanel.classList.remove("hidden");
     els.playVideoButton.classList.remove("hidden");
-    els.videoHint.textContent = "Nejdřív si pusťte video. Lišák Větvík vám řekne úkol.";
+    els.videoHint.textContent = "Nejdřív si pusťte video. Lišák Debil vám řekne úkol.";
     els.guideCard.classList.add("hidden");
     els.taskEmoji.classList.add("hidden");
   } else {
