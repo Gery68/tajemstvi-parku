@@ -89,7 +89,11 @@
           <button id="speakButton" class="speak-button" type="button">🔊 Přečíst úkol</button>
         </div>
       </div>
-      <video id="taskVideo" class="task-video hidden" controls playsinline preload="metadata"></video>
+      <div id="videoPanel" class="video-panel hidden">
+        <video id="taskVideo" class="task-video" controls playsinline preload="metadata"></video>
+        <button id="playVideoButton" class="video-play-button" type="button">▶ Spustit video s úkolem</button>
+        <p id="videoHint" class="video-hint">Nejdřív si pusťte video. Lišák Větvík vám řekne úkol.</p>
+      </div>
       <div id="taskEmoji" class="task-emoji">🍃</div>
       <p id="taskKicker" class="station-label">Úkol 1</p>
       <h2 id="taskTitle">Hádanka studny</h2>

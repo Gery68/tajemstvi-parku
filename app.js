@@ -40,7 +40,8 @@ const els = {
   taskKicker: $("taskKicker"), taskTitle: $("taskTitle"), taskText: $("taskText"), answerArea: $("answerArea"),
   answerMessage: $("answerMessage"), successDialog: $("successDialog"), restartButton: $("restartButton"), soundButton: $("soundButton"),
   guideCard: $("guideCard"), guideAvatar: $("guideAvatar"), guideLine: $("guideLine"), speakButton: $("speakButton"), testPanel: $("testPanel"), testOpenTaskButton: $("testOpenTaskButton"),
-  testNextButton: $("testNextButton"), testResetButton: $("testResetButton"), taskVideo: $("taskVideo")
+  testNextButton: $("testNextButton"), testResetButton: $("testResetButton"), videoPanel: $("videoPanel"), taskVideo: $("taskVideo"),
+  playVideoButton: $("playVideoButton"), videoHint: $("videoHint")
 };
 
 function render() {
@@ -173,6 +174,24 @@ function stopSpeech() {
   if (els.taskVideo) els.taskVideo.pause();
 }
 
+function stopVideo() {
+  if (!els.taskVideo) return;
+  els.taskVideo.pause();
+  els.taskVideo.currentTime = 0;
+}
+
+async function playTaskVideo() {
+  if (!els.taskVideo.src) return;
+  try {
+    await els.taskVideo.play();
+    els.playVideoButton.classList.add("hidden");
+    els.videoHint.textContent = "Video běží. Po skončení vyberte odpověď.";
+  } catch (_) {
+    els.playVideoButton.classList.remove("hidden");
+    els.videoHint.textContent = "Telefon čeká na klepnutí. Spusťte video tlačítkem.";
+  }
+}
+
 function speakTask() {
   if (!("speechSynthesis" in window)) {
     els.guideLine.textContent = "Tenhle telefon bohužel neumí přečíst text nahlas.";
@@ -217,12 +236,16 @@ function openTask() {
   els.speakButton.textContent = "🔊 Přečíst úkol";
   if (point.video) {
     els.taskVideo.src = point.video;
-    els.taskVideo.classList.remove("hidden");
+    els.videoPanel.classList.remove("hidden");
+    els.playVideoButton.classList.remove("hidden");
+    els.videoHint.textContent = "Nejdřív si pusťte video. Lišák Větvík vám řekne úkol.";
     els.guideCard.classList.add("hidden");
+    els.taskEmoji.classList.add("hidden");
   } else {
     els.taskVideo.removeAttribute("src");
-    els.taskVideo.classList.add("hidden");
+    els.videoPanel.classList.add("hidden");
     els.guideCard.classList.remove("hidden");
+    els.taskEmoji.classList.remove("hidden");
   }
   els.answerMessage.textContent = "";
   els.answerArea.innerHTML = point.type === "choices"
@@ -230,11 +253,13 @@ function openTask() {
     : `<input class="text-answer" name="answer" autocomplete="off" placeholder="Napište slovo" required>`;
   els.taskDialog.showModal();
   chime(520);
+  if (point.video) playTaskVideo();
 }
 
 els.taskForm.addEventListener("submit", (event) => {
   event.preventDefault();
   stopSpeech();
+  stopVideo();
   const value = new FormData(els.taskForm).get("answer")?.trim().toLocaleUpperCase("cs");
   const expected = checkpoints[current].answer.toLocaleUpperCase("cs");
   if (value !== expected) {
@@ -286,12 +311,19 @@ els.speakButton.addEventListener("click", () => {
   if ("speechSynthesis" in window && window.speechSynthesis.speaking) stopSpeech();
   else speakTask();
 });
+els.playVideoButton.addEventListener("click", playTaskVideo);
+els.taskVideo.addEventListener("ended", () => {
+  els.playVideoButton.textContent = "▶ Pustit video znovu";
+  els.playVideoButton.classList.remove("hidden");
+  els.videoHint.textContent = "Teď můžete odpovědět na úkol.";
+});
 els.testOpenTaskButton.addEventListener("click", () => {
   if (current < checkpoints.length && !taskOpen) openTask();
 });
 els.testNextButton.addEventListener("click", () => {
   if (current >= checkpoints.length) return;
   stopSpeech();
+  stopVideo();
   taskOpen = false;
   if (els.taskDialog.open) els.taskDialog.close();
   current += 1;
@@ -301,6 +333,7 @@ els.testNextButton.addEventListener("click", () => {
 });
 els.testResetButton.addEventListener("click", () => {
   stopSpeech();
+  stopVideo();
   taskOpen = false;
   if (els.taskDialog.open) els.taskDialog.close();
   if (els.successDialog.open) els.successDialog.close();
