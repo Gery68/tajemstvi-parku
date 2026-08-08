@@ -23,7 +23,7 @@ const checkpoints = [
 const ACTIVATION_RADIUS = 15;
 const STORAGE_KEY = "parkQuestProgress";
 const TEST_MODE = new URLSearchParams(location.search).get("test") === "1" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
-const APP_VERSION = "12";
+const APP_VERSION = "13";
 let current = Math.min(Number(localStorage.getItem(STORAGE_KEY)) || 0, checkpoints.length);
 let watchId = null;
 let taskOpen = false;
@@ -364,5 +364,5 @@ document.addEventListener("keydown", (event) => {
 render();
 console.info(`Tajemství parku – verze ${APP_VERSION}`);
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("service-worker.js?v=12").then((registration) => registration.update());
+  navigator.serviceWorker.register("service-worker.js?v=13").then((registration) => registration.update());
 }

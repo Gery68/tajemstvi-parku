@@ -100,7 +100,7 @@ button { cursor: pointer; font: inherit; }
 .speak-button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 13px; border: 0; border-radius: 999px; color: white; background: linear-gradient(135deg, var(--gold), #d9822b); font-weight: 800; box-shadow: 0 7px 14px rgba(230,162,60,.22); }
 .speak-button:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
 .video-panel { margin: 0 0 18px; }
-.task-video { display: block; width: 100%; max-height: 230px; border-radius: 18px; background: #173329; box-shadow: 0 12px 25px rgba(24,63,42,.18); object-fit: contain; }
+.task-video { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; max-height: none; border-radius: 18px; background: #173329; box-shadow: 0 12px 25px rgba(24,63,42,.18); object-fit: contain; }
 .video-play-button { width: 100%; min-height: 50px; margin-top: 10px; border: 0; border-radius: 16px; color: white; background: linear-gradient(135deg, var(--gold), #d9822b); font-weight: 900; box-shadow: 0 9px 20px rgba(230,162,60,.24); }
 .video-play-button.hidden { display: none; }
 .video-hint { margin: 9px 0 0; color: var(--muted); font-size: .84rem; line-height: 1.35; }
