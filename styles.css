@@ -85,6 +85,7 @@ button { cursor: pointer; font: inherit; }
 .test-panel p { margin: 0 0 12px; color: var(--muted); font-size: .9rem; line-height: 1.45; }
 .test-panel strong { color: var(--forest); }
 .test-panel .primary-button { margin-bottom: 10px; }
+.test-panel .ar-test-button { background: linear-gradient(135deg, #7b4bd9, #2f6fdd); }
 .test-panel .secondary-button { margin-top: 0; background: white; }
 .task-dialog { width: min(calc(100% - 28px), 460px); max-height: 90vh; overflow: auto; padding: 0; border: 0; border-radius: 28px; background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px rgba(13,39,24,.35); }
 .task-dialog::backdrop { background: rgba(13,39,24,.72); backdrop-filter: blur(5px); }
@@ -114,6 +115,14 @@ button { cursor: pointer; font: inherit; }
 .text-answer { width: 100%; padding: 15px; border: 2px solid #dce4d8; border-radius: 14px; text-align: center; text-transform: uppercase; font-size: 1.15rem; }
 .answer-message { min-height: 1.3em; color: #a83d32; font-weight: 700; }
 .success-dialog { text-align: center; }.confetti { color: var(--gold); letter-spacing: .25em; }
+.ar-dialog { width: min(calc(100% - 24px), 520px); max-height: 92vh; padding: 0; border: 0; border-radius: 28px; background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px rgba(13,39,24,.35); }
+.ar-dialog::backdrop { background: rgba(13,39,24,.72); backdrop-filter: blur(5px); }
+.ar-panel { position: relative; padding: 24px; text-align: center; }
+.ar-panel h2 { margin: 5px 0 8px; font-family: Georgia, serif; font-size: 1.8rem; }
+.ar-help, .ar-message { color: var(--muted); font-size: .9rem; line-height: 1.45; }
+.ar-close-button { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #eaf2e0; color: var(--forest); font-size: 1.5rem; font-weight: 800; }
+.berta-viewer { display: block; width: 100%; height: 360px; margin: 14px 0; border-radius: 22px; background: #eef5e7; overflow: hidden; }
+.ar-launch-button { width: calc(100% - 28px); margin: 0 14px 14px; }
 @media (prefers-reduced-motion: no-preference) {
   .status-icon { animation: float 2.5s ease-in-out infinite; }
   @keyframes float { 50% { transform: translateY(-5px); } }

@@ -7,7 +7,8 @@
   <meta name="description" content="Rodinná výprava za pokladem v parku">
   <title>Tajemství parku</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=17">
+  <script type="module" src="https://unpkg.com/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -70,6 +71,7 @@
 
     <section id="testPanel" class="test-panel hidden" aria-label="Testovací režim">
       <p><strong>Testovací režim</strong><br>Tady můžete doma zkoušet úkoly bez chození po parku.</p>
+      <button id="testArButton" class="primary-button ar-test-button" type="button">Zobrazit Bertu v AR</button>
       <button id="testVideoButton" class="primary-button" type="button" onclick="window.parkQuestTestVideo && window.parkQuestTestVideo()">Vyzkoušet video 1</button>
       <button id="testOpenTaskButton" class="secondary-button" type="button">Otevřít aktuální úkol</button>
       <button id="testNextButton" class="text-button" type="button">Přejít na další stanoviště</button>
@@ -116,6 +118,30 @@
     <button id="restartButton" class="primary-button" type="button">Hrát znovu</button>
   </dialog>
 
-  <script src="app.js?v=15"></script>
+  <dialog id="arDialog" class="ar-dialog">
+    <div class="ar-panel">
+      <button id="closeArButton" class="ar-close-button" type="button" aria-label="Zavřít AR režim">×</button>
+      <p class="station-label">Testovací AR režim</p>
+      <h2>Berta v AR</h2>
+      <p class="ar-help">Klepněte na AR a namiřte telefon na zem. Jakmile telefon najde plochu, umístěte Bertu před sebe.</p>
+      <model-viewer
+        id="bertaViewer"
+        class="berta-viewer"
+        src="berta.glb"
+        ar
+        ar-modes="webxr scene-viewer quick-look"
+        ar-placement="floor"
+        camera-controls
+        touch-action="pan-y"
+        shadow-intensity="1"
+        exposure="1"
+        alt="3D model Berty">
+        <button id="startArButton" class="primary-button ar-launch-button" slot="ar-button" type="button">Spustit kameru a umístit Bertu</button>
+      </model-viewer>
+      <p id="arMessage" class="ar-message" role="status">Model se načítá…</p>
+    </div>
+  </dialog>
+
+  <script src="app.js?v=17"></script>
 </body>
 </html>

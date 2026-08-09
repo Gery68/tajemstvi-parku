@@ -23,7 +23,7 @@ const checkpoints = [
 const ACTIVATION_RADIUS = 15;
 const STORAGE_KEY = "parkQuestProgress";
 const TEST_MODE = new URLSearchParams(location.search).get("test") === "1" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
-const APP_VERSION = "15";
+const APP_VERSION = "17";
 let current = Math.min(Number(localStorage.getItem(STORAGE_KEY)) || 0, checkpoints.length);
 let watchId = null;
 let taskOpen = false;
@@ -41,8 +41,9 @@ const els = {
   taskKicker: $("taskKicker"), taskTitle: $("taskTitle"), taskText: $("taskText"), answerArea: $("answerArea"),
   answerMessage: $("answerMessage"), successDialog: $("successDialog"), restartButton: $("restartButton"), soundButton: $("soundButton"),
   guideCard: $("guideCard"), guideAvatar: $("guideAvatar"), guideLine: $("guideLine"), speakButton: $("speakButton"), testPanel: $("testPanel"), testOpenTaskButton: $("testOpenTaskButton"),
-  testNextButton: $("testNextButton"), testResetButton: $("testResetButton"), testVideoButton: $("testVideoButton"), videoPanel: $("videoPanel"), taskVideo: $("taskVideo"),
-  playVideoButton: $("playVideoButton"), videoHint: $("videoHint")
+  testNextButton: $("testNextButton"), testResetButton: $("testResetButton"), testVideoButton: $("testVideoButton"), testArButton: $("testArButton"),
+  videoPanel: $("videoPanel"), taskVideo: $("taskVideo"), playVideoButton: $("playVideoButton"), videoHint: $("videoHint"),
+  arDialog: $("arDialog"), closeArButton: $("closeArButton"), bertaViewer: $("bertaViewer"), startArButton: $("startArButton"), arMessage: $("arMessage")
 };
 
 function render() {
@@ -177,7 +178,7 @@ function handleLocationError(error) {
 }
 
 function guideIntro(point) {
-  return `Ahoj, já jsem lišák Debil. Jste u místa ${point.name}. Poslouchejte pozorně: ${point.text}`;
+  return `Ahoj, já jsem lišák Větvík. Jste u místa ${point.name}. Poslouchejte pozorně: ${point.text}`;
 }
 
 function stopSpeech() {
@@ -244,7 +245,7 @@ function openTask() {
   els.taskKicker.textContent = `Úkol ${current + 1}`;
   els.taskTitle.textContent = point.title;
   els.taskText.textContent = point.text;
-  els.guideLine.textContent = `Jsem lišák Debil. Našel jsem stopu u místa ${point.name}.`;
+  els.guideLine.textContent = `Jsem lišák Větvík. Našel jsem stopu u místa ${point.name}.`;
   els.speakButton.disabled = !("speechSynthesis" in window);
   els.speakButton.textContent = "🔊 Přečíst úkol";
   if (point.video) {
@@ -252,7 +253,7 @@ function openTask() {
     els.taskVideo.src = point.video;
     els.videoPanel.classList.remove("hidden");
     els.playVideoButton.classList.remove("hidden");
-    els.videoHint.textContent = "Nejdřív si pusťte video. Lišák Debil vám řekne úkol.";
+    els.videoHint.textContent = "Nejdřív si pusťte video. Lišák Větvík vám řekne úkol.";
     els.guideCard.classList.add("hidden");
     els.taskEmoji.classList.add("hidden");
   } else {
@@ -336,6 +337,29 @@ els.testOpenTaskButton.addEventListener("click", () => {
   if (current < checkpoints.length && !taskOpen) openTask();
 });
 els.testVideoButton.addEventListener("click", window.parkQuestTestVideo);
+els.testArButton.addEventListener("click", async () => {
+  els.arDialog.showModal();
+  els.arMessage.textContent = "Načítám Bertu…";
+  if (customElements.get("model-viewer")) {
+    els.arMessage.textContent = "Model je připravený. Klepněte na tlačítko AR.";
+  } else {
+    els.arMessage.textContent = "AR knihovna se ještě načítá. Zkuste za chvilku klepnout znovu.";
+  }
+  if (els.bertaViewer && typeof els.bertaViewer.activateAR === "function") {
+    try {
+      await els.bertaViewer.activateAR();
+    } catch (_) {
+      els.arMessage.textContent = "Telefon čeká na klepnutí na tlačítko AR.";
+    }
+  }
+});
+els.closeArButton.addEventListener("click", () => els.arDialog.close());
+els.bertaViewer.addEventListener("load", () => {
+  els.arMessage.textContent = "Berta je načtená. Spusťte AR a namiřte telefon na zem.";
+});
+els.bertaViewer.addEventListener("error", () => {
+  els.arMessage.textContent = "Model Berty se nepodařilo načíst. Zkontrolujte, že je soubor berta.glb nahraný na GitHubu.";
+});
 els.testNextButton.addEventListener("click", () => {
   if (current >= checkpoints.length) return;
   stopSpeech();
@@ -366,5 +390,5 @@ document.addEventListener("keydown", (event) => {
 render();
 console.info(`Tajemství parku – verze ${APP_VERSION}`);
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("service-worker.js?v=15").then((registration) => registration.update());
+  navigator.serviceWorker.register("service-worker.js?v=17").then((registration) => registration.update());
 }
