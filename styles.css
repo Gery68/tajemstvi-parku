@@ -122,6 +122,10 @@ button { cursor: pointer; font: inherit; }
 .ar-help, .ar-message { color: var(--muted); font-size: .9rem; line-height: 1.45; }
 .ar-close-button { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #eaf2e0; color: var(--forest); font-size: 1.5rem; font-weight: 800; }
 .ar-launch-button { margin: 14px 0 10px; }
+.ar-diagnostics { display: grid; gap: 6px; margin: 10px 0; padding: 12px; border: 1px solid #dce7d5; border-radius: 16px; background: #fbfdf7; text-align: left; }
+.ar-diagnostics div { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .84rem; }
+.ar-diagnostics strong { color: var(--forest); }
+.ar-diagnostics p { margin: 4px 0 0; color: #a83d32; font-size: .8rem; line-height: 1.35; overflow-wrap: anywhere; }
 .ar-controls { display: grid; gap: 8px; margin-top: 10px; }
 .ar-controls .secondary-button { margin-top: 0; background: white; }
 .ar-size-control { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid #dce7d5; border-radius: 16px; background: #fbfdf7; color: var(--forest); font-weight: 800; text-align: left; }

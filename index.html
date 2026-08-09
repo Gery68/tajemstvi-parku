@@ -7,7 +7,7 @@
   <meta name="description" content="Rodinná výprava za pokladem v parku">
   <title>Tajemství parku</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
   <main class="app-shell">
@@ -124,6 +124,13 @@
       <h2>Berta v AR</h2>
       <p class="ar-help">Spusťte AR kameru, namiřte telefon na podlahu a klepněte na nalezenou plochu. Berta se umístí až po klepnutí.</p>
       <button id="startArButton" class="primary-button ar-launch-button" type="button">Spustit AR kameru</button>
+      <div class="ar-diagnostics" aria-label="AR diagnostika">
+        <div><span>navigator.xr</span><strong id="diagNavigatorXr">—</strong></div>
+        <div><span>immersive-ar</span><strong id="diagImmersiveAr">—</strong></div>
+        <div><span>hit-test</span><strong id="diagHitTest">—</strong></div>
+        <div><span>HTTPS</span><strong id="diagHttps">—</strong></div>
+        <p id="diagError">Chyba: —</p>
+      </div>
       <div class="ar-controls">
         <button id="faceUserButton" class="secondary-button" type="button">Otočit k sobě</button>
         <button id="waveButton" class="secondary-button" type="button">Zamávat</button>
@@ -143,7 +150,7 @@
     </div>
   </div>
 
-  <script type="module" src="ar-berta.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script type="module" src="ar-berta.js?v=20"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

@@ -23,7 +23,7 @@ const checkpoints = [
 const ACTIVATION_RADIUS = 15;
 const STORAGE_KEY = "parkQuestProgress";
 const TEST_MODE = new URLSearchParams(location.search).get("test") === "1" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
-const APP_VERSION = "18";
+const APP_VERSION = "20";
 let current = Math.min(Number(localStorage.getItem(STORAGE_KEY)) || 0, checkpoints.length);
 let watchId = null;
 let taskOpen = false;
@@ -341,6 +341,7 @@ els.testVideoButton.addEventListener("click", window.parkQuestTestVideo);
 els.testArButton.addEventListener("click", async () => {
   els.arDialog.showModal();
   els.arMessage.textContent = "Připraveno. Klepněte na „Spustit AR kameru“. ";
+  window.BertaAR?.diagnose?.();
 });
 els.closeArButton.addEventListener("click", () => els.arDialog.close());
 els.startArButton.addEventListener("click", () => window.BertaAR?.start?.());
@@ -378,5 +379,5 @@ document.addEventListener("keydown", (event) => {
 render();
 console.info(`Tajemství parku – verze ${APP_VERSION}`);
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("service-worker.js?v=18").then((registration) => registration.update());
+  navigator.serviceWorker.register("service-worker.js?v=20").then((registration) => registration.update());
 }

@@ -24,6 +24,13 @@ let anchor = null;
 let currentHit = null;
 let modelScale = 1;
 let isLoading = false;
+let lastDiagnostics = {
+  hasXr: null,
+  isHttps: null,
+  immersiveAr: null,
+  hitTest: null,
+  requestSessionError: ""
+};
 
 const clock = new THREE.Clock();
 const overlay = document.getElementById("arOverlay");
@@ -31,10 +38,63 @@ const overlayMessage = document.getElementById("arOverlayMessage");
 const exitButton = document.getElementById("exitArButton");
 const dialogMessage = document.getElementById("arMessage");
 const waveButton = document.getElementById("waveButton");
+const diagNavigatorXr = document.getElementById("diagNavigatorXr");
+const diagImmersiveAr = document.getElementById("diagImmersiveAr");
+const diagHitTest = document.getElementById("diagHitTest");
+const diagHttps = document.getElementById("diagHttps");
+const diagError = document.getElementById("diagError");
 
 function setMessage(text) {
   if (overlayMessage) overlayMessage.textContent = text;
   if (dialogMessage) dialogMessage.textContent = text;
+}
+
+function yesNo(value) {
+  return value ? "ano" : "ne";
+}
+
+function setDiag(element, value) {
+  if (element) element.textContent = value;
+}
+
+function setError(error) {
+  if (!diagError) return;
+  diagError.textContent = `Chyba: ${error || "—"}`;
+}
+
+function readBasicDiagnostics() {
+  const hasXr = "xr" in navigator;
+  const isHttps = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  lastDiagnostics = { ...lastDiagnostics, hasXr, isHttps };
+  setDiag(diagNavigatorXr, yesNo(hasXr));
+  setDiag(diagHttps, yesNo(isHttps));
+  if (lastDiagnostics.hitTest === null) setDiag(diagHitTest, "ověří se při spuštění");
+  return { hasXr, isHttps };
+}
+
+async function refreshDiagnostics() {
+  const basic = readBasicDiagnostics();
+  setError("—");
+  lastDiagnostics.requestSessionError = "";
+
+  if (!basic.hasXr) {
+    setDiag(diagImmersiveAr, "ne");
+    lastDiagnostics.immersiveAr = false;
+    return { ...basic, immersiveAr: false };
+  }
+
+  try {
+    const immersiveAr = await navigator.xr.isSessionSupported("immersive-ar");
+    setDiag(diagImmersiveAr, yesNo(immersiveAr));
+    lastDiagnostics.immersiveAr = immersiveAr;
+    return { ...basic, immersiveAr };
+  } catch (error) {
+    setDiag(diagImmersiveAr, "ne");
+    setError(`${error.name || "Error"}: ${error.message || error}`);
+    lastDiagnostics.immersiveAr = false;
+    lastDiagnostics.requestSessionError = `${error.name || "Error"}: ${error.message || error}`;
+    return { ...basic, immersiveAr: false };
+  }
 }
 
 function createReticle() {
@@ -119,38 +179,105 @@ function ensureScene() {
 }
 
 async function start() {
-  if (!navigator.xr) {
-    setMessage("Tento prohlížeč nepodporuje WebXR AR. Zkuste Chrome na Androidu přes HTTPS.");
+  if (session) {
+    setMessage("AR kamera už běží.");
     return;
   }
 
-  const supported = await navigator.xr.isSessionSupported("immersive-ar");
-  if (!supported) {
+  const basic = readBasicDiagnostics();
+  setError("—");
+
+  if (!basic.isHttps) {
+    setMessage("AR potřebuje HTTPS. Otevřete aplikaci přes https:// adresu.");
+    setError("Stránka neběží přes HTTPS.");
+    return;
+  }
+
+  if (!basic.hasXr) {
+    setMessage("Tento prohlížeč nemá navigator.xr. Zkuste Chrome na Androidu přes HTTPS.");
+    setError("navigator.xr není dostupný.");
+    return;
+  }
+
+  if (lastDiagnostics.immersiveAr === false) {
+    setDiag(diagImmersiveAr, "ne");
     setMessage("Toto zařízení nepodporuje WebXR AR. Na iPhonu může být potřeba jiný AR postup.");
+    setError(lastDiagnostics.requestSessionError || "immersive-ar není podporováno.");
     return;
   }
 
   ensureScene();
-  await loadModel();
-
   overlay.classList.remove("hidden");
-  setMessage("Hledám podlahu… pohybujte telefonem pomalu.");
 
-  session = await navigator.xr.requestSession("immersive-ar", {
+  const baseOptions = {
     requiredFeatures: ["hit-test"],
-    optionalFeatures: ["local-floor", "anchors", "dom-overlay"],
+    optionalFeatures: ["dom-overlay", "anchors"],
     domOverlay: { root: overlay }
-  });
+  };
+
+  try {
+    setMessage("Spouštím AR kameru…");
+    session = await navigator.xr.requestSession("immersive-ar", baseOptions);
+    lastDiagnostics = { ...lastDiagnostics, immersiveAr: true, hitTest: true, requestSessionError: "" };
+    setDiag(diagImmersiveAr, "ano");
+    setDiag(diagHitTest, "ano");
+  } catch (errorWithAnchors) {
+    console.warn("requestSession s anchors selhal, zkouším bez anchors.", errorWithAnchors);
+    try {
+      session = await navigator.xr.requestSession("immersive-ar", {
+        requiredFeatures: ["hit-test"],
+        optionalFeatures: ["dom-overlay"],
+        domOverlay: { root: overlay }
+      });
+      lastDiagnostics = { ...lastDiagnostics, immersiveAr: true, hitTest: true, requestSessionError: "" };
+      setDiag(diagImmersiveAr, "ano");
+      setDiag(diagHitTest, "ano");
+      setError(`AR spuštěno bez anchors. Původní chyba: ${errorWithAnchors.name || "Error"}: ${errorWithAnchors.message || errorWithAnchors}`);
+    } catch (error) {
+      overlay.classList.add("hidden");
+      const detail = `${error.name || "Error"}: ${error.message || error}`;
+      lastDiagnostics = { ...lastDiagnostics, hitTest: false, requestSessionError: detail };
+      setDiag(diagHitTest, "ne");
+      setMessage("AR kameru se nepodařilo spustit.");
+      setError(detail);
+      console.error("requestSession selhal:", error);
+      return;
+    }
+  }
 
   session.addEventListener("end", onSessionEnd);
-  renderer.xr.setReferenceSpaceType("local-floor");
-  await renderer.xr.setSession(session);
+  renderer.xr.setReferenceSpaceType("local");
 
-  localSpace = await session.requestReferenceSpace("local-floor").catch(() => session.requestReferenceSpace("local"));
-  viewerSpace = await session.requestReferenceSpace("viewer");
-  hitTestSource = await session.requestHitTestSource({ space: viewerSpace });
+  try {
+    await renderer.xr.setSession(session);
+  } catch (error) {
+    const detail = `${error.name || "Error"}: ${error.message || error}`;
+    lastDiagnostics.requestSessionError = detail;
+    setMessage("AR session se spustila, ale nepodařilo se napojit kameru na scénu.");
+    setError(detail);
+    console.error("renderer.xr.setSession selhal:", error);
+    await session.end();
+    return;
+  }
+
+  try {
+    localSpace = await session.requestReferenceSpace("local-floor").catch(() => session.requestReferenceSpace("local"));
+    viewerSpace = await session.requestReferenceSpace("viewer");
+    hitTestSource = await session.requestHitTestSource({ space: viewerSpace });
+    setDiag(diagHitTest, "ano");
+  } catch (error) {
+    lastDiagnostics.hitTest = false;
+    setDiag(diagHitTest, "ne");
+    setMessage("AR běží, ale hit-test pro podlahu selhal.");
+    setError(`${error.name || "Error"}: ${error.message || error}`);
+    console.error("Hit-test inicializace selhala:", error);
+    await session.end();
+    return;
+  }
 
   session.addEventListener("select", placeAtReticle);
+  setMessage("Hledám podlahu… pohybujte telefonem pomalu.");
+  await loadModel();
 }
 
 async function placeAtReticle(event) {
@@ -281,4 +408,4 @@ function onSessionEnd() {
 
 exitButton.addEventListener("click", end);
 
-window.BertaAR = { start, faceUser, setScale, replace, wave };
+window.BertaAR = { start, diagnose: refreshDiagnostics, faceUser, setScale, replace, wave };
