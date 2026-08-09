@@ -23,7 +23,7 @@ const checkpoints = [
 const ACTIVATION_RADIUS = 15;
 const STORAGE_KEY = "parkQuestProgress";
 const TEST_MODE = new URLSearchParams(location.search).get("test") === "1" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
-const APP_VERSION = "17";
+const APP_VERSION = "18";
 let current = Math.min(Number(localStorage.getItem(STORAGE_KEY)) || 0, checkpoints.length);
 let watchId = null;
 let taskOpen = false;
@@ -43,7 +43,8 @@ const els = {
   guideCard: $("guideCard"), guideAvatar: $("guideAvatar"), guideLine: $("guideLine"), speakButton: $("speakButton"), testPanel: $("testPanel"), testOpenTaskButton: $("testOpenTaskButton"),
   testNextButton: $("testNextButton"), testResetButton: $("testResetButton"), testVideoButton: $("testVideoButton"), testArButton: $("testArButton"),
   videoPanel: $("videoPanel"), taskVideo: $("taskVideo"), playVideoButton: $("playVideoButton"), videoHint: $("videoHint"),
-  arDialog: $("arDialog"), closeArButton: $("closeArButton"), bertaViewer: $("bertaViewer"), startArButton: $("startArButton"), arMessage: $("arMessage")
+  arDialog: $("arDialog"), closeArButton: $("closeArButton"), startArButton: $("startArButton"), arMessage: $("arMessage"),
+  faceUserButton: $("faceUserButton"), waveButton: $("waveButton"), replaceArButton: $("replaceArButton"), arScaleSlider: $("arScaleSlider")
 };
 
 function render() {
@@ -339,27 +340,14 @@ els.testOpenTaskButton.addEventListener("click", () => {
 els.testVideoButton.addEventListener("click", window.parkQuestTestVideo);
 els.testArButton.addEventListener("click", async () => {
   els.arDialog.showModal();
-  els.arMessage.textContent = "Načítám Bertu…";
-  if (customElements.get("model-viewer")) {
-    els.arMessage.textContent = "Model je připravený. Klepněte na tlačítko AR.";
-  } else {
-    els.arMessage.textContent = "AR knihovna se ještě načítá. Zkuste za chvilku klepnout znovu.";
-  }
-  if (els.bertaViewer && typeof els.bertaViewer.activateAR === "function") {
-    try {
-      await els.bertaViewer.activateAR();
-    } catch (_) {
-      els.arMessage.textContent = "Telefon čeká na klepnutí na tlačítko AR.";
-    }
-  }
+  els.arMessage.textContent = "Připraveno. Klepněte na „Spustit AR kameru“. ";
 });
 els.closeArButton.addEventListener("click", () => els.arDialog.close());
-els.bertaViewer.addEventListener("load", () => {
-  els.arMessage.textContent = "Berta je načtená. Spusťte AR a namiřte telefon na zem.";
-});
-els.bertaViewer.addEventListener("error", () => {
-  els.arMessage.textContent = "Model Berty se nepodařilo načíst. Zkontrolujte, že je soubor berta.glb nahraný na GitHubu.";
-});
+els.startArButton.addEventListener("click", () => window.BertaAR?.start?.());
+els.faceUserButton.addEventListener("click", () => window.BertaAR?.faceUser?.());
+els.waveButton.addEventListener("click", () => window.BertaAR?.wave?.());
+els.replaceArButton.addEventListener("click", () => window.BertaAR?.replace?.());
+els.arScaleSlider.addEventListener("input", () => window.BertaAR?.setScale?.(Number(els.arScaleSlider.value)));
 els.testNextButton.addEventListener("click", () => {
   if (current >= checkpoints.length) return;
   stopSpeech();
@@ -390,5 +378,5 @@ document.addEventListener("keydown", (event) => {
 render();
 console.info(`Tajemství parku – verze ${APP_VERSION}`);
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("service-worker.js?v=17").then((registration) => registration.update());
+  navigator.serviceWorker.register("service-worker.js?v=18").then((registration) => registration.update());
 }
