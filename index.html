@@ -7,7 +7,7 @@
   <meta name="description" content="Rodinná výprava za pokladem v parku">
   <title>Tajemství parku</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20">
+  <link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
   <main class="app-shell">
@@ -43,10 +43,7 @@
 
       <div id="navigationBox" class="navigation-box hidden">
         <div class="compass" aria-hidden="true">
-          <span class="compass-point compass-point--north">S</span>
-          <span class="compass-point compass-point--east">V</span>
-          <span class="compass-point compass-point--south">J</span>
-          <span class="compass-point compass-point--west">Z</span>
+          <span class="compass-forward">PŘED VÁMI</span>
           <span id="directionArrow" class="direction-arrow"><i></i></span>
           <span class="compass-center"></span>
         </div>
@@ -70,6 +67,9 @@
 
     <section id="testPanel" class="test-panel hidden" aria-label="Testovací režim">
       <p><strong>Testovací režim</strong><br>Tady můžete doma zkoušet úkoly bez chození po parku.</p>
+      <p id="compassDiagnostics" role="status">Kompas: čekám na spuštění.</p>
+      <button id="testTargetButton" class="primary-button" type="button" disabled>📍 Uložit zde zkušební cíl</button>
+      <p id="testNavigationStatus">Zapněte GPS, označte místo a popojděte 40–60 metrů.</p>
       <button id="testArButton" class="primary-button ar-test-button" type="button">Zobrazit Bertu v AR</button>
       <button id="testVideoButton" class="primary-button" type="button" onclick="window.parkQuestTestVideo && window.parkQuestTestVideo()">Vyzkoušet video 1</button>
       <button id="testOpenTaskButton" class="secondary-button" type="button">Otevřít aktuální úkol</button>
@@ -150,7 +150,7 @@
     </div>
   </div>
 
-  <script type="module" src="ar-berta.js?v=20"></script>
-  <script src="app.js?v=20"></script>
+  <script type="module" src="ar-berta.js?v=21"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>
