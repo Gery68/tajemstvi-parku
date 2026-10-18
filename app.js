@@ -23,13 +23,20 @@ const checkpoints = [
 const ACTIVATION_RADIUS = 15;
 const STORAGE_KEY = "parkQuestProgress";
 const TEST_MODE = new URLSearchParams(location.search).get("test") === "1" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
-const APP_VERSION = "20";
+const APP_VERSION = "21";
 let current = Math.min(Number(localStorage.getItem(STORAGE_KEY)) || 0, checkpoints.length);
 let watchId = null;
 let taskOpen = false;
 let soundOn = true;
 let deviceHeading = null;
 let targetBearing = null;
+let headingQuality = 0;
+let headingSource = "";
+let compassError = "";
+let arrowRotation = null;
+let compassListenersAdded = false;
+let lastPosition = null;
+let testTarget = null;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -43,6 +50,7 @@ const els = {
   guideCard: $("guideCard"), guideAvatar: $("guideAvatar"), guideLine: $("guideLine"), speakButton: $("speakButton"), testPanel: $("testPanel"), testOpenTaskButton: $("testOpenTaskButton"),
   testNextButton: $("testNextButton"), testResetButton: $("testResetButton"), testVideoButton: $("testVideoButton"), testArButton: $("testArButton"),
   videoPanel: $("videoPanel"), taskVideo: $("taskVideo"), playVideoButton: $("playVideoButton"), videoHint: $("videoHint"),
+  testTargetButton: $("testTargetButton"), testNavigationStatus: $("testNavigationStatus"), compassDiagnostics: $("compassDiagnostics"),
   arDialog: $("arDialog"), closeArButton: $("closeArButton"), startArButton: $("startArButton"), arMessage: $("arMessage"),
   faceUserButton: $("faceUserButton"), waveButton: $("waveButton"), replaceArButton: $("replaceArButton"), arScaleSlider: $("arScaleSlider")
 };
@@ -115,28 +123,111 @@ function cardinalDirection(degrees) {
   return names[Math.round(degrees / 45) % 8];
 }
 
+function normalizeDegrees(value) {
+  return ((value % 360) + 360) % 360;
+}
+
+function shortestAngle(from, to) {
+  return ((to - from + 540) % 360) - 180;
+}
+
+function updateCompassDiagnostics() {
+  if (!els.compassDiagnostics) return;
+  els.compassDiagnostics.textContent = Number.isFinite(deviceHeading)
+    ? "Kompas: " + Math.round(deviceHeading) + "° (" + headingSource + ")."
+    : "Kompas: " + (compassError || "čekám na údaje ze senzorů.");
+}
+
 function updateDirection() {
   if (targetBearing === null) return;
-  const rotation = deviceHeading === null ? targetBearing : targetBearing - deviceHeading;
-  els.directionArrow.style.transform = `rotate(${rotation}deg)`;
   els.directionText.textContent = cardinalDirection(targetBearing);
-  els.compassHint.textContent = deviceHeading === null ? "Šipka ukazuje směr vůči severu" : "Otáčejte se podle šipky";
+  if (!Number.isFinite(deviceHeading)) {
+    // Nezobrazujeme zavádějící šipku, pokud telefon nedodává směr vůči severu.
+    els.directionArrow.style.visibility = "hidden";
+    els.compassHint.textContent = compassError || "Čekám na kompas. Povolte přístup k orientaci telefonu.";
+    updateCompassDiagnostics();
+    return;
+  }
+  const relative = normalizeDegrees(targetBearing - deviceHeading);
+  if (arrowRotation === null) arrowRotation = relative;
+  else arrowRotation += shortestAngle(arrowRotation, relative);
+  els.directionArrow.style.visibility = "visible";
+  els.directionArrow.style.transform = "rotate(" + arrowRotation + "deg)";
+  els.compassHint.textContent = "Držte telefon přibližně vodorovně. Šipka míří přímo k cíli; zůstaňte na cestách.";
+  updateCompassDiagnostics();
 }
 
 function handleOrientation(event) {
-  const heading = typeof event.webkitCompassHeading === "number" ? event.webkitCompassHeading : (typeof event.alpha === "number" ? 360 - event.alpha : null);
-  if (heading !== null) { deviceHeading = heading; updateDirection(); }
+  let heading = null;
+  let quality = 0;
+  let source = "";
+  // Safari na iPhonu poskytuje přímo směr vůči magnetickému severu.
+  if (Number.isFinite(event.webkitCompassHeading)) {
+    heading = normalizeDegrees(event.webkitCompassHeading);
+    quality = 2;
+    source = "iPhone";
+  // Běžné alpha lze použít jen tehdy, když je orientace absolutní.
+  } else if (event.absolute === true && Number.isFinite(event.alpha)) {
+    heading = normalizeDegrees(360 - event.alpha);
+    quality = 1;
+    source = "absolutní senzor";
+  }
+  if (heading === null || quality < headingQuality) return;
+  headingQuality = quality;
+  headingSource = source;
+  compassError = "";
+  // Krátká cesta přes 0/360° zabrání skokům přes celé kolo.
+  deviceHeading = deviceHeading === null
+    ? heading
+    : normalizeDegrees(deviceHeading + shortestAngle(deviceHeading, heading) * 0.3);
+  updateDirection();
 }
 
 async function enableCompass() {
+  if (compassListenersAdded) return;
+  if (!window.isSecureContext) {
+    compassError = "Kompas vyžaduje zabezpečenou stránku HTTPS.";
+    updateDirection();
+    updateCompassDiagnostics();
+    return;
+  }
+  if (typeof DeviceOrientationEvent === "undefined") {
+    compassError = "Tento prohlížeč nepodporuje kompas.";
+    updateDirection();
+    updateCompassDiagnostics();
+    return;
+  }
   try {
-    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-      if (await DeviceOrientationEvent.requestPermission() !== "granted") return;
+    if (typeof DeviceOrientationEvent.requestPermission === "function") {
+      // Musí být vyvoláno přímo uživatelským klepnutím na tlačítko.
+      const permission = await DeviceOrientationEvent.requestPermission(true);
+      if (permission !== "granted") {
+        compassError = "Přístup ke kompasu nebyl povolen. Zkuste jej povolit v prohlížeči.";
+        updateDirection();
+        updateCompassDiagnostics();
+        return;
+      }
     }
     window.addEventListener("deviceorientationabsolute", handleOrientation, true);
     window.addEventListener("deviceorientation", handleOrientation, true);
-  } catch (_) { /* Směr vůči severu zůstává použitelný. */ }
+    compassListenersAdded = true;
+    compassError = "";
+    updateCompassDiagnostics();
+  } catch (error) {
+    compassError = "Kompas nelze spustit: " + (error.message || "oprávnění senzorů");
+    updateDirection();
+    updateCompassDiagnostics();
+  }
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) return;
+  // Po návratu z pozadí neukazujeme starý směr jako aktuální.
+  deviceHeading = null;
+  headingQuality = 0;
+  arrowRotation = null;
+  updateDirection();
+});
 
 async function beginLocation() {
   if (!navigator.geolocation) {
@@ -155,8 +246,10 @@ async function beginLocation() {
 
 function handlePosition(position) {
   if (current >= checkpoints.length) return;
-  const target = checkpoints[current];
   const { latitude, longitude, accuracy } = position.coords;
+  lastPosition = { latitude, longitude, accuracy };
+  if (els.testTargetButton && TEST_MODE) els.testTargetButton.disabled = false;
+  const target = testTarget || checkpoints[current];
   const distance = distanceMeters(latitude, longitude, target.lat, target.lon);
   targetBearing = bearingDegrees(latitude, longitude, target.lat, target.lon);
   els.navigationBox.classList.remove("hidden");
@@ -165,8 +258,10 @@ function handlePosition(position) {
   updateDirection();
   els.distanceValue.textContent = distance < 1000 ? `${Math.round(distance)} m` : `${(distance / 1000).toFixed(1)} km`;
   els.accuracyValue.textContent = `Přesnost GPS přibližně ±${Math.round(accuracy)} m`;
-  els.locationMessage.textContent = distance <= ACTIVATION_RADIUS ? "Jste na místě!" : distance < 60 ? "Už jste blízko, rozhlížejte se." : "Pokračujte směrem ke stanovišti.";
-  if (distance <= ACTIVATION_RADIUS && !taskOpen) openTask();
+  els.locationMessage.textContent = testTarget
+    ? (distance < Math.max(20, accuracy) ? "Jste blízko zkušebního cíle. Popojděte alespoň 40 metrů." : "Zkušební kompas míří zpět k označenému místu.")
+    : distance <= ACTIVATION_RADIUS ? "Jste na místě!" : distance < 60 ? "Už jste blízko, rozhlížejte se." : "Pokračujte směrem ke stanovišti.";
+  if (!testTarget && distance <= ACTIVATION_RADIUS && !taskOpen) openTask();
 }
 
 function handleLocationError(error) {
@@ -315,6 +410,13 @@ function chime(frequency) {
   } catch (_) { /* Zvuk je pouze doplněk. */ }
 }
 
+if (els.testTargetButton) els.testTargetButton.addEventListener("click", () => {
+  if (!lastPosition || !TEST_MODE) return;
+  testTarget = { lat: lastPosition.latitude, lon: lastPosition.longitude };
+  els.testNavigationStatus.textContent = "Cíl uložen. Jděte bezpečně 40–60 metrů pryč a otáčejte telefonem."; 
+  els.stationHint.textContent = "Test kompasu: šipka ukazuje k právě uloženému místu.";
+  handlePosition({ coords: lastPosition });
+});
 els.locationButton.addEventListener("click", beginLocation);
 els.retryButton.addEventListener("click", beginLocation);
 els.restartButton.addEventListener("click", () => {
@@ -379,5 +481,5 @@ document.addEventListener("keydown", (event) => {
 render();
 console.info(`Tajemství parku – verze ${APP_VERSION}`);
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("service-worker.js?v=20").then((registration) => registration.update());
+  navigator.serviceWorker.register("service-worker.js?v=21").then((registration) => registration.update());
 }
