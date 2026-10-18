@@ -1,29 +1,23 @@
 const checkpoints = [
-  {
-    lat: 49.057972, lon: 14.428536, name: "Studna přání", emoji: "💧",
+  { lat: 49.0586544, lon: 14.4302739, name: "Start", emoji: "🚩",
+    title: "Začínáme výpravu", text: "Jste na startu. Pokračujte po cestě k bodu 2.", type: "visit" },
+  { lat: 49.0587811, lon: 14.4321486, name: "Bod 2", emoji: "📍",
+    title: "Dorazili jste k bodu 2", text: "Příchod zaznamenán. Tady není žádný úkol. Pokračujte po cestě k bodu 3.", type: "visit" },
+  { lat: 49.0570028, lon: 14.4316631, name: "Bod 3", emoji: "📍",
+    title: "Dorazili jste k bodu 3", text: "Příchod zaznamenán. Tady není žádný úkol. Další zastávkou je Studna přání na bodě 4.", type: "visit" },
+  { lat: 49.0582975, lon: 14.4300175, name: "Studna přání", emoji: "💧",
     title: "Hádanka studny",
-    text: "Strážce ukryl první list za číselnou hádanku: Kolik stran má trojúhelník?",
+    text: "Strážce ukryl list za číselnou hádanku: Kolik stran má trojúhelník?",
     video: "assets/video-studna-prani.mp4",
-    type: "choices", choices: ["Dvě", "Tři", "Čtyři"], answer: "Tři"
-  },
-  {
-    lat: 49.057711, lon: 14.428288, name: "Šeptající strom", emoji: "🌳",
-    title: "Řeč stromů",
-    text: "Která část stromu je schovaná pod zemí a pomáhá mu pít vodu?",
-    type: "choices", choices: ["Kořeny", "Koruna", "Kůra"], answer: "Kořeny"
-  },
-  {
-    lat: 49.058011, lon: 14.428098, name: "Brána strážce", emoji: "🗝️",
-    title: "Poslední tajemství",
-    text: "Složte slovo z písmen R – A – K – P. Je to místo, kterým právě procházíte.",
-    type: "text", answer: "PARK"
-  }
+    type: "choices", choices: ["Dvě", "Tři", "Čtyři"], answer: "Tři" },
+  { lat: 49.0586544, lon: 14.4302739, name: "Návrat na start", emoji: "🏁",
+    title: "Jste zpátky na startu", text: "Prošli jste celý okruh a vyřešili hádanku Studny přání. Výprava je dokončena.", type: "visit" }
 ];
 
 const ACTIVATION_RADIUS = 15;
-const STORAGE_KEY = "parkQuestProgress";
+const STORAGE_KEY = "parkQuestRouteProgress-v1";
 const TEST_MODE = new URLSearchParams(location.search).get("test") === "1" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
-const APP_VERSION = "21";
+const APP_VERSION = "22";
 let current = Math.min(Number(localStorage.getItem(STORAGE_KEY)) || 0, checkpoints.length);
 let watchId = null;
 let taskOpen = false;
@@ -58,18 +52,18 @@ const els = {
 function render() {
   const done = Math.min(current, checkpoints.length);
   const percent = Math.round(done / checkpoints.length * 100);
-  els.progressText.textContent = `${done} ze ${checkpoints.length} listů`;
+  els.progressText.textContent = `${done} z ${checkpoints.length} míst`;
   els.percentText.textContent = `${percent} %`;
   els.progressFill.style.width = `${percent}%`;
-  els.steps.innerHTML = checkpoints.map((_, i) => `<span class="step ${i < done ? "done" : i === done ? "current" : ""}"><i>${i < done ? "✓" : i + 1}</i><span>Bod ${i + 1}</span></span>`).join("");
+  els.steps.innerHTML = checkpoints.map((point, i) => `<span class="step ${i < done ? "done" : i === done ? "current" : ""}"><i>${i < done ? "✓" : i + 1}</i><span>${point.name === "Studna přání" ? "Studna" : point.name === "Návrat na start" ? "Cíl" : point.name}</span></span>`).join("");
 
   if (current >= checkpoints.length) {
     els.stationLabel.textContent = "Hotovo";
-    els.stationTitle.textContent = "Poklad nalezen";
+    els.stationTitle.textContent = "Okruh dokončen";
     els.stationHint.textContent = "Výpravu jste úspěšně dokončili.";
     els.statusIcon.textContent = "🏆";
     els.distanceValue.textContent = "✓";
-    els.accuracyValue.textContent = "Všechny úkoly splněny";
+    els.accuracyValue.textContent = "Celá trasa prošlá";
     els.locationButton.classList.add("hidden");
     renderTestPanel();
     return;
@@ -77,7 +71,7 @@ function render() {
   const point = checkpoints[current];
   els.stationLabel.textContent = `Stanoviště ${current + 1} ze ${checkpoints.length}`;
   els.stationTitle.textContent = point.name;
-  els.stationHint.textContent = "Vydejte se k cíli. Úkol se otevře, až budete na místě.";
+  els.stationHint.textContent = point.type === "visit" ? "Jděte po cestě k označenému místu. Na místě potvrdíte příchod, bez úkolu." : "Vydejte se ke Studni přání. Úkol se otevře, až budete na místě.";
   els.statusIcon.textContent = "🧭";
   renderTestPanel();
 }
@@ -95,8 +89,8 @@ window.parkQuestTestVideo = function parkQuestTestVideo() {
   taskOpen = false;
   if (els.taskDialog.open) els.taskDialog.close();
   if (els.successDialog.open) els.successDialog.close();
-  current = 0;
-  localStorage.setItem(STORAGE_KEY, "0");
+  current = checkpoints.findIndex((point) => point.video);
+  localStorage.setItem(STORAGE_KEY, String(current));
   render();
   openTask();
 };
@@ -338,10 +332,11 @@ function openTask() {
   const point = checkpoints[current];
   taskOpen = true;
   els.taskEmoji.textContent = point.emoji;
-  els.taskKicker.textContent = `Úkol ${current + 1}`;
+  els.taskKicker.textContent = point.type === "visit" ? "Příchod na místo" : "Úkol u Studny přání";
+  els.taskForm.querySelector('button[type="submit"]').textContent = point.type === "visit" ? (current === checkpoints.length - 1 ? "Dokončit výpravu" : "Pokračovat") : "Potvrdit odpověď";
   els.taskTitle.textContent = point.title;
   els.taskText.textContent = point.text;
-  els.guideLine.textContent = `Jsem lišák Větvík. Našel jsem stopu u místa ${point.name}.`;
+  els.guideLine.textContent = point.type === "visit" ? `Dorazili jste: ${point.name}.` : `Jsem lišák Větvík. Našel jsem stopu u místa ${point.name}.`;
   els.speakButton.disabled = !("speechSynthesis" in window);
   els.speakButton.textContent = "🔊 Přečíst úkol";
   if (point.video) {
@@ -356,11 +351,11 @@ function openTask() {
     els.taskForm.classList.remove("has-video");
     els.taskVideo.removeAttribute("src");
     els.videoPanel.classList.add("hidden");
-    els.guideCard.classList.remove("hidden");
+    els.guideCard.classList.toggle("hidden", point.type === "visit");
     els.taskEmoji.classList.remove("hidden");
   }
   els.answerMessage.textContent = "";
-  els.answerArea.innerHTML = point.type === "choices"
+  els.answerArea.innerHTML = point.type === "visit" ? "" : point.type === "choices"
     ? point.choices.map((choice, i) => `<label class="choice"><input type="radio" name="answer" value="${choice}" ${i === 0 ? "required" : ""}><span>${choice}</span></label>`).join("")
     : `<input class="text-answer" name="answer" autocomplete="off" placeholder="Napište slovo" required>`;
   els.taskDialog.showModal();
@@ -373,8 +368,9 @@ els.taskForm.addEventListener("submit", (event) => {
   stopSpeech();
   stopVideo();
   const value = new FormData(els.taskForm).get("answer")?.trim().toLocaleUpperCase("cs");
-  const expected = checkpoints[current].answer.toLocaleUpperCase("cs");
-  if (value !== expected) {
+  const point = checkpoints[current];
+  const expected = point.answer?.toLocaleUpperCase("cs");
+  if (point.type !== "visit" && value !== expected) {
     els.answerMessage.textContent = "To ještě není ono. Zkuste to společně znovu.";
     chime(180);
     return;
@@ -388,7 +384,8 @@ els.taskForm.addEventListener("submit", (event) => {
   els.distanceValue.textContent = "—";
   els.navigationBox.classList.add("hidden");
   els.mapButton.classList.add("hidden");
-  els.accuracyValue.textContent = current < checkpoints.length ? "Hledám další stanoviště…" : "Všechny úkoly splněny";
+  els.accuracyValue.textContent = current < checkpoints.length ? "Hledám další stanoviště…" : "Celá trasa prošlá";
+  if (current < checkpoints.length && lastPosition) handlePosition({ coords: lastPosition });
   if (current >= checkpoints.length) {
     if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     setTimeout(() => els.successDialog.showModal(), 350);
@@ -478,8 +475,14 @@ document.addEventListener("keydown", (event) => {
   if (TEST_MODE && event.key.toLowerCase() === "l" && current < checkpoints.length) openTask();
 });
 
+els.taskDialog.addEventListener("cancel", () => {
+  taskOpen = false;
+  stopSpeech();
+  stopVideo();
+});
+
 render();
 console.info(`Tajemství parku – verze ${APP_VERSION}`);
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("service-worker.js?v=21").then((registration) => registration.update());
+  navigator.serviceWorker.register("service-worker.js?v=22").then((registration) => registration.update());
 }
