@@ -1,4 +1,4 @@
-const CACHE = "park-quest-v21";
+const CACHE = "park-quest-v22";
 // Cache jen existující malé soubory; chybějící obrázek a velký AR model
 // dříve způsobovaly selhání celé instalace service workeru.
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest"];
