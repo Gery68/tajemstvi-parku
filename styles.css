@@ -143,3 +143,5 @@ button { cursor: pointer; font: inherit; }
   @keyframes guide-bob { 50% { transform: translateY(-4px); } }
   @keyframes guide-talk { 50% { transform: translateY(5px) rotate(-2deg) scale(1.04); } }
 }
+
+.guide-card.hidden { display: none; }
