@@ -58,6 +58,8 @@ function render() {
   els.steps.innerHTML = checkpoints.map((point, i) => `<span class="step ${i < done ? "done" : i === done ? "current" : ""}"><i>${i < done ? "✓" : i + 1}</i><span>${point.name === "Studna přání" ? "Studna" : point.name === "Návrat na start" ? "Cíl" : point.name}</span></span>`).join("");
 
   if (current >= checkpoints.length) {
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = null;
     els.stationLabel.textContent = "Hotovo";
     els.stationTitle.textContent = "Okruh dokončen";
     els.stationHint.textContent = "Výpravu jste úspěšně dokončili.";
@@ -69,6 +71,7 @@ function render() {
     return;
   }
   const point = checkpoints[current];
+  els.locationButton.classList.toggle("hidden", watchId !== null);
   els.stationLabel.textContent = `Stanoviště ${current + 1} ze ${checkpoints.length}`;
   els.stationTitle.textContent = point.name;
   els.stationHint.textContent = point.type === "visit" ? "Jděte po cestě k označenému místu. Na místě potvrdíte příchod, bez úkolu." : "Vydejte se ke Studni přání. Úkol se otevře, až budete na místě.";
@@ -381,7 +384,7 @@ els.taskForm.addEventListener("submit", (event) => {
   els.taskDialog.close();
   chime(740);
   render();
-  els.distanceValue.textContent = "—";
+  if (current < checkpoints.length) els.distanceValue.textContent = "—";
   els.navigationBox.classList.add("hidden");
   els.mapButton.classList.add("hidden");
   els.accuracyValue.textContent = current < checkpoints.length ? "Hledám další stanoviště…" : "Celá trasa prošlá";
@@ -467,6 +470,11 @@ els.testResetButton.addEventListener("click", () => {
   if (els.successDialog.open) els.successDialog.close();
   current = 0;
   localStorage.removeItem(STORAGE_KEY);
+  testTarget = null;
+  els.distanceValue.textContent = "—";
+  els.accuracyValue.textContent = "Čekám na polohu…";
+  els.navigationBox.classList.add("hidden");
+  els.mapButton.classList.add("hidden");
   render();
 });
 
