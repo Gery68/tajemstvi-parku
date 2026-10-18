@@ -7,7 +7,7 @@
   <meta name="description" content="Rodinná výprava za pokladem v parku">
   <title>Tajemství parku</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=21">
+  <link rel="stylesheet" href="styles.css?v=22">
 </head>
 <body>
   <main class="app-shell">
@@ -17,12 +17,12 @@
         <button id="soundButton" class="icon-button" type="button" aria-label="Zapnout nebo vypnout zvuky">🔊</button>
       </div>
       <h1>Tajemství<br><span>starého parku</span></h1>
-      <p>Najděte tři ztracené listy a probuďte strážce parku.</p>
+      <p>Projděte okruh parkem, navštivte Studnu přání a vraťte se na start.</p>
     </header>
 
     <section class="progress-card" aria-label="Postup výpravou">
       <div class="progress-card__heading">
-        <strong id="progressText">0 ze 3 listů</strong>
+        <strong id="progressText">0 z 5 míst</strong>
         <span id="percentText">0 %</span>
       </div>
       <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
@@ -31,8 +31,8 @@
 
     <section class="quest-card">
       <div id="statusIcon" class="status-icon">🧭</div>
-      <p id="stationLabel" class="station-label">Stanoviště 1 ze 3</p>
-      <h2 id="stationTitle">Studna přání</h2>
+      <p id="stationLabel" class="station-label">Stanoviště 1 z 5</p>
+      <h2 id="stationTitle">Start</h2>
       <p id="stationHint" class="station-hint">Vydejte se k prvnímu místu. Kompas vás navede.</p>
 
       <div class="distance-box">
@@ -71,7 +71,7 @@
       <button id="testTargetButton" class="primary-button" type="button" disabled>📍 Uložit zde zkušební cíl</button>
       <p id="testNavigationStatus">Zapněte GPS, označte místo a popojděte 40–60 metrů.</p>
       <button id="testArButton" class="primary-button ar-test-button" type="button">Zobrazit Bertu v AR</button>
-      <button id="testVideoButton" class="primary-button" type="button" onclick="window.parkQuestTestVideo && window.parkQuestTestVideo()">Vyzkoušet video 1</button>
+      <button id="testVideoButton" class="primary-button" type="button">Vyzkoušet video 1</button>
       <button id="testOpenTaskButton" class="secondary-button" type="button">Otevřít aktuální úkol</button>
       <button id="testNextButton" class="text-button" type="button">Přejít na další stanoviště</button>
       <button id="testResetButton" class="text-button" type="button">Začít test od začátku</button>
@@ -113,7 +113,7 @@
     <div class="task-emoji">🏆</div>
     <p class="station-label">Výprava dokončena</p>
     <h2>Strážce parku je vzhůru!</h2>
-    <p>Našli jste všechny tři listy. Teď už znáte tajemství starého parku.</p>
+    <p>Prošli jste celý okruh přes body 2 a 3, vyřešili hádanku u Studny přání a vrátili se na start.</p>
     <button id="restartButton" class="primary-button" type="button">Hrát znovu</button>
   </dialog>
 
@@ -150,7 +150,7 @@
     </div>
   </div>
 
-  <script type="module" src="ar-berta.js?v=21"></script>
-  <script src="app.js?v=21"></script>
+  <script type="module" src="ar-berta.js?v=22"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>
