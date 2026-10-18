@@ -44,8 +44,8 @@ body::before {
 .progress-card__heading span { color: var(--muted); font-size: .9rem; }
 .progress-track { height: 9px; margin: 12px 0 15px; border-radius: 10px; background: #e6eadf; overflow: hidden; }
 .progress-fill { width: 0; height: 100%; background: linear-gradient(90deg, var(--leaf), var(--gold)); transition: width .5s ease; }
-.steps { display: flex; justify-content: space-between; gap: 8px; }
-.step { flex: 1; display: flex; align-items: center; gap: 6px; color: #9aa49e; font-size: .72rem; }
+.steps { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.step { flex: 1 0 28%; display: flex; align-items: center; gap: 6px; color: #9aa49e; font-size: .72rem; }
 .step i { display: grid; place-items: center; width: 25px; height: 25px; flex: 0 0 25px; border-radius: 50%; background: #edf0e9; font-style: normal; font-weight: 800; }
 .step.done { color: var(--forest); }.step.done i { background: var(--leaf); color: white; }
 .step.current i { outline: 3px solid rgba(230,162,60,.23); background: var(--gold); color: white; }
