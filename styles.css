@@ -69,7 +69,8 @@ body::before {
 .compass-point--east { right: 11px; top: 50%; transform: translateY(-50%); }
 .compass-point--south { bottom: 8px; left: 50%; transform: translateX(-50%); }
 .compass-point--west { left: 11px; top: 50%; transform: translateY(-50%); }
-.direction-arrow { position: absolute; z-index: 2; inset: 28px; display: block !important; transform: rotate(0deg); transition: transform .35s ease; }
+.compass-forward { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); z-index: 4; white-space: nowrap; font-size: .65rem !important; font-weight: 800; color: var(--forest) !important; }
+.direction-arrow { position: absolute; z-index: 2; inset: 28px; display: block !important; transform: rotate(0deg); transition: transform .18s linear; }
 .direction-arrow i { position: absolute; top: 0; left: 50%; width: 24px; height: 70px; transform: translateX(-50%); background: linear-gradient(to bottom, #e6a23c 0 72%, #255b3b 72%); clip-path: polygon(50% 0, 100% 38%, 68% 34%, 68% 100%, 32% 100%, 32% 34%, 0 38%); filter: drop-shadow(0 4px 3px rgba(24,63,42,.24)); }
 .compass-center { position: absolute; z-index: 4; width: 18px; height: 18px; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 4px solid white; border-radius: 50%; background: var(--forest); box-shadow: 0 2px 5px rgba(0,0,0,.25); }
 button { cursor: pointer; font: inherit; }
