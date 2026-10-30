@@ -7,7 +7,8 @@
   <meta name="description" content="Rodinná výprava za pokladem v parku">
   <title>Tajemství parku</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23">
+  <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.166.1/build/three.module.js","three/addons/":"https://unpkg.com/three@0.166.1/examples/jsm/"}}</script>
 </head>
 <body>
   <main class="app-shell">
@@ -57,16 +58,24 @@
       <button id="locationButton" class="primary-button" type="button">Povolit polohu</button>
       <a id="mapButton" class="secondary-button hidden" href="#" target="_blank" rel="noopener">Otevřít pěší trasu v mapě</a>
       <button id="retryButton" class="text-button hidden" type="button">Ověřit polohu znovu</button>
+      <button id="openTaskButton" class="secondary-button hidden" type="button">Otevřít úkol na tomto místě</button>
       <p id="locationMessage" class="message" role="status"></p>
+      <p id="connectionMessage" class="message" role="status"></p>
     </section>
 
     <section class="tip-card">
       <span>🌿</span>
-      <p><strong>Malá rada</strong><br>Jděte pomalu a rozhlížejte se. Poklad nikam neuteče.</p>
+      <p><strong>Malá rada</strong><br>Šipka míří vzdušnou čarou. Zůstaňte na cestách a děti doprovázejte. Pod stromy může být GPS méně přesná.</p>
+    </section>
+    <section class="game-footer" aria-label="Uložený postup">
+      <p id="storageMessage" role="status"></p>
+      <p>Poloha se používá jen v telefonu a tato hra ji neodesílá. Mapa se otevře v externí službě.</p>
+      <button id="resetGameButton" class="text-button" type="button">Začít výpravu znovu</button>
+      <small>Testovací verze 23 · celý okruh ještě ověřujeme v terénu</small>
     </section>
 
     <section id="testPanel" class="test-panel hidden" aria-label="Testovací režim">
-      <p><strong>Testovací režim</strong><br>Tady můžete doma zkoušet úkoly bez chození po parku.</p>
+      <p><strong>Testovací režim</strong><br>Tady můžete doma zkoušet úkoly bez chození po parku. Uložený postup je oddělený od běžné hry.</p>
       <p id="compassDiagnostics" role="status">Kompas: čekám na spuštění.</p>
       <button id="testTargetButton" class="primary-button" type="button" disabled>📍 Uložit zde zkušební cíl</button>
       <p id="testNavigationStatus">Zapněte GPS, označte místo a popojděte 40–60 metrů.</p>
@@ -78,12 +87,12 @@
     </section>
   </main>
 
-  <dialog id="taskDialog" class="task-dialog">
+  <dialog id="taskDialog" class="task-dialog" aria-labelledby="taskTitle">
     <form id="taskForm" method="dialog">
       <div class="task-dialog__badge">Nalezeno!</div>
       <div id="guideCard" class="guide-card" aria-label="Lesní průvodce">
         <div id="guideAvatar" class="guide-avatar" aria-hidden="true">
-          <img src="assets/lisak-vetvik.png" alt="">
+          <span aria-hidden="true">🦊</span>
         </div>
         <div class="guide-speech">
           <strong>Lišák Větvík</strong>
@@ -105,6 +114,7 @@
       <div id="answerArea" class="answer-area"></div>
       <p id="answerMessage" class="answer-message" role="alert"></p>
       <button class="primary-button" value="submit" type="submit">Potvrdit odpověď</button>
+      <button id="closeTaskButton" class="text-button" type="button">Zavřít a vrátit se ke hře</button>
     </form>
   </dialog>
 
@@ -150,7 +160,6 @@
     </div>
   </div>
 
-  <script type="module" src="ar-berta.js?v=22"></script>
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
