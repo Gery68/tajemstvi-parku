@@ -1,6 +1,6 @@
-import * as THREE from "https://unpkg.com/three@0.166.1/build/three.module.js";
-import { GLTFLoader } from "https://unpkg.com/three@0.166.1/examples/jsm/loaders/GLTFLoader.js";
-import { DRACOLoader } from "https://unpkg.com/three@0.166.1/examples/jsm/loaders/DRACOLoader.js";
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 
 const MODEL_URL = "berta.glb";
 const ANIMATION_REPORT = [
@@ -24,6 +24,8 @@ let anchor = null;
 let currentHit = null;
 let modelScale = 1;
 let isLoading = false;
+let starting = false;
+let modelYaw = 0;
 let lastDiagnostics = {
   hasXr: null,
   isHttps: null,
@@ -120,7 +122,9 @@ async function loadModel() {
   const loader = new GLTFLoader();
   loader.setDRACOLoader(draco);
 
-  const gltf = await loader.loadAsync(MODEL_URL);
+  let gltf;
+  try { gltf = await loader.loadAsync(MODEL_URL); }
+  finally { isLoading = false; draco.dispose(); }
   model = gltf.scene;
   model.visible = false;
   model.matrixAutoUpdate = false;
@@ -179,7 +183,7 @@ function ensureScene() {
 }
 
 async function start() {
-  if (session) {
+  if (session || starting) {
     setMessage("AR kamera už běží.");
     return;
   }
@@ -206,7 +210,9 @@ async function start() {
     return;
   }
 
-  ensureScene();
+  starting = true;
+  try { ensureScene(); }
+  catch (error) { starting = false; setMessage("AR grafiku nelze spustit. Běžná hra funguje bez AR."); setError(error.message); return; }
   overlay.classList.remove("hidden");
 
   const baseOptions = {
@@ -241,6 +247,7 @@ async function start() {
       setMessage("AR kameru se nepodařilo spustit.");
       setError(detail);
       console.error("requestSession selhal:", error);
+      starting = false;
       return;
     }
   }
@@ -257,11 +264,14 @@ async function start() {
     setError(detail);
     console.error("renderer.xr.setSession selhal:", error);
     await session.end();
+    starting = false;
     return;
   }
 
   try {
     localSpace = await session.requestReferenceSpace("local-floor").catch(() => session.requestReferenceSpace("local"));
+    // Kamera, ukazatel plochy i model musejí používat stejný souřadnicový prostor.
+    renderer.xr.setReferenceSpace(localSpace);
     viewerSpace = await session.requestReferenceSpace("viewer");
     hitTestSource = await session.requestHitTestSource({ space: viewerSpace });
     setDiag(diagHitTest, "ano");
@@ -272,12 +282,18 @@ async function start() {
     setError(`${error.name || "Error"}: ${error.message || error}`);
     console.error("Hit-test inicializace selhala:", error);
     await session.end();
+    starting = false;
     return;
   }
 
   session.addEventListener("select", placeAtReticle);
   setMessage("Hledám podlahu… pohybujte telefonem pomalu.");
-  await loadModel();
+  try { await loadModel(); }
+  catch (error) {
+    setError(`Model Berty se nepodařilo načíst: ${error.message || error}`);
+    await end();
+    setMessage("Model Berty se nepodařilo načíst. Ověřte připojení a zkuste AR znovu. Běžná hra funguje dál.");
+  } finally { starting = false; }
 }
 
 async function placeAtReticle(event) {
@@ -286,6 +302,7 @@ async function placeAtReticle(event) {
   if (anchor?.delete) anchor.delete();
   anchor = null;
   placedMatrix.copy(reticle.matrix);
+  modelYaw = 0;
 
   try {
     if (typeof currentHit.createAnchor === "function") {
@@ -313,6 +330,7 @@ async function placeAtReticle(event) {
 function updateModelMatrix(matrix) {
   if (!model) return;
   const composed = matrix.clone();
+  composed.multiply(new THREE.Matrix4().makeRotationY(modelYaw));
   const scale = new THREE.Matrix4().makeScale(modelScale, modelScale, modelScale);
   composed.multiply(scale);
   model.matrix.copy(composed);
@@ -362,11 +380,8 @@ function faceUser() {
   const direction = cameraPosition.sub(modelPosition);
   const yaw = Math.atan2(direction.x, direction.z);
 
-  const position = new THREE.Vector3();
-  const quaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-  const scale = new THREE.Vector3();
-  placedMatrix.decompose(position, new THREE.Quaternion(), scale);
-  placedMatrix.compose(position, quaternion, new THREE.Vector3(1, 1, 1));
+  const baseRotation = new THREE.Euler().setFromRotationMatrix(placedMatrix, "YXZ").y;
+  modelYaw = yaw - baseRotation;
   updateModelMatrix(placedMatrix);
   setMessage("Berta je otočená směrem k vám.");
 }
@@ -397,7 +412,10 @@ async function end() {
 
 function onSessionEnd() {
   overlay.classList.add("hidden");
+  hitTestSource?.cancel?.();
+  anchor?.delete?.();
   session = null;
+  starting = false;
   hitTestSource = null;
   currentHit = null;
   placed = false;
@@ -408,4 +426,4 @@ function onSessionEnd() {
 
 exitButton.addEventListener("click", end);
 
-window.BertaAR = { start, diagnose: refreshDiagnostics, faceUser, setScale, replace, wave };
+window.BertaAR = { start, end, diagnose: refreshDiagnostics, faceUser, setScale, replace, wave };

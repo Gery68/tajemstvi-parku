@@ -7,7 +7,8 @@
   <meta name="description" content="Rodinná výprava za pokladem v parku">
   <title>Tajemství parku</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20">
+  <link rel="stylesheet" href="styles.css?v=23">
+  <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.166.1/build/three.module.js","three/addons/":"https://unpkg.com/three@0.166.1/examples/jsm/"}}</script>
 </head>
 <body>
   <main class="app-shell">
@@ -17,12 +18,12 @@
         <button id="soundButton" class="icon-button" type="button" aria-label="Zapnout nebo vypnout zvuky">🔊</button>
       </div>
       <h1>Tajemství<br><span>starého parku</span></h1>
-      <p>Najděte tři ztracené listy a probuďte strážce parku.</p>
+      <p>Projděte okruh parkem, navštivte Studnu přání a vraťte se na start.</p>
     </header>
 
     <section class="progress-card" aria-label="Postup výpravou">
       <div class="progress-card__heading">
-        <strong id="progressText">0 ze 3 listů</strong>
+        <strong id="progressText">0 z 5 míst</strong>
         <span id="percentText">0 %</span>
       </div>
       <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
@@ -31,8 +32,8 @@
 
     <section class="quest-card">
       <div id="statusIcon" class="status-icon">🧭</div>
-      <p id="stationLabel" class="station-label">Stanoviště 1 ze 3</p>
-      <h2 id="stationTitle">Studna přání</h2>
+      <p id="stationLabel" class="station-label">Stanoviště 1 z 5</p>
+      <h2 id="stationTitle">Start</h2>
       <p id="stationHint" class="station-hint">Vydejte se k prvnímu místu. Kompas vás navede.</p>
 
       <div class="distance-box">
@@ -43,10 +44,7 @@
 
       <div id="navigationBox" class="navigation-box hidden">
         <div class="compass" aria-hidden="true">
-          <span class="compass-point compass-point--north">S</span>
-          <span class="compass-point compass-point--east">V</span>
-          <span class="compass-point compass-point--south">J</span>
-          <span class="compass-point compass-point--west">Z</span>
+          <span class="compass-forward">PŘED VÁMI</span>
           <span id="directionArrow" class="direction-arrow"><i></i></span>
           <span class="compass-center"></span>
         </div>
@@ -60,30 +58,41 @@
       <button id="locationButton" class="primary-button" type="button">Povolit polohu</button>
       <a id="mapButton" class="secondary-button hidden" href="#" target="_blank" rel="noopener">Otevřít pěší trasu v mapě</a>
       <button id="retryButton" class="text-button hidden" type="button">Ověřit polohu znovu</button>
+      <button id="openTaskButton" class="secondary-button hidden" type="button">Otevřít úkol na tomto místě</button>
       <p id="locationMessage" class="message" role="status"></p>
+      <p id="connectionMessage" class="message" role="status"></p>
     </section>
 
     <section class="tip-card">
       <span>🌿</span>
-      <p><strong>Malá rada</strong><br>Jděte pomalu a rozhlížejte se. Poklad nikam neuteče.</p>
+      <p><strong>Malá rada</strong><br>Šipka míří vzdušnou čarou. Zůstaňte na cestách a děti doprovázejte. Pod stromy může být GPS méně přesná.</p>
+    </section>
+    <section class="game-footer" aria-label="Uložený postup">
+      <p id="storageMessage" role="status"></p>
+      <p>Poloha se používá jen v telefonu a tato hra ji neodesílá. Mapa se otevře v externí službě.</p>
+      <button id="resetGameButton" class="text-button" type="button">Začít výpravu znovu</button>
+      <small>Testovací verze 23 · celý okruh ještě ověřujeme v terénu</small>
     </section>
 
     <section id="testPanel" class="test-panel hidden" aria-label="Testovací režim">
-      <p><strong>Testovací režim</strong><br>Tady můžete doma zkoušet úkoly bez chození po parku.</p>
+      <p><strong>Testovací režim</strong><br>Tady můžete doma zkoušet úkoly bez chození po parku. Uložený postup je oddělený od běžné hry.</p>
+      <p id="compassDiagnostics" role="status">Kompas: čekám na spuštění.</p>
+      <button id="testTargetButton" class="primary-button" type="button" disabled>📍 Uložit zde zkušební cíl</button>
+      <p id="testNavigationStatus">Zapněte GPS, označte místo a popojděte 40–60 metrů.</p>
       <button id="testArButton" class="primary-button ar-test-button" type="button">Zobrazit Bertu v AR</button>
-      <button id="testVideoButton" class="primary-button" type="button" onclick="window.parkQuestTestVideo && window.parkQuestTestVideo()">Vyzkoušet video 1</button>
+      <button id="testVideoButton" class="primary-button" type="button">Vyzkoušet video 1</button>
       <button id="testOpenTaskButton" class="secondary-button" type="button">Otevřít aktuální úkol</button>
       <button id="testNextButton" class="text-button" type="button">Přejít na další stanoviště</button>
       <button id="testResetButton" class="text-button" type="button">Začít test od začátku</button>
     </section>
   </main>
 
-  <dialog id="taskDialog" class="task-dialog">
+  <dialog id="taskDialog" class="task-dialog" aria-labelledby="taskTitle">
     <form id="taskForm" method="dialog">
       <div class="task-dialog__badge">Nalezeno!</div>
       <div id="guideCard" class="guide-card" aria-label="Lesní průvodce">
         <div id="guideAvatar" class="guide-avatar" aria-hidden="true">
-          <img src="assets/lisak-vetvik.png" alt="">
+          <span aria-hidden="true">🦊</span>
         </div>
         <div class="guide-speech">
           <strong>Lišák Větvík</strong>
@@ -105,6 +114,7 @@
       <div id="answerArea" class="answer-area"></div>
       <p id="answerMessage" class="answer-message" role="alert"></p>
       <button class="primary-button" value="submit" type="submit">Potvrdit odpověď</button>
+      <button id="closeTaskButton" class="text-button" type="button">Zavřít a vrátit se ke hře</button>
     </form>
   </dialog>
 
@@ -113,7 +123,7 @@
     <div class="task-emoji">🏆</div>
     <p class="station-label">Výprava dokončena</p>
     <h2>Strážce parku je vzhůru!</h2>
-    <p>Našli jste všechny tři listy. Teď už znáte tajemství starého parku.</p>
+    <p>Prošli jste celý okruh přes body 2 a 3, vyřešili hádanku u Studny přání a vrátili se na start.</p>
     <button id="restartButton" class="primary-button" type="button">Hrát znovu</button>
   </dialog>
 
@@ -150,7 +160,6 @@
     </div>
   </div>
 
-  <script type="module" src="ar-berta.js?v=20"></script>
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
