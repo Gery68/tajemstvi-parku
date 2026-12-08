@@ -1,383 +1,455 @@
-const checkpoints = [
-  {
-    lat: 49.057972, lon: 14.428536, name: "Studna přání", emoji: "💧",
-    title: "Hádanka studny",
-    text: "Strážce ukryl první list za číselnou hádanku: Kolik stran má trojúhelník?",
-    video: "assets/video-studna-prani.mp4",
-    type: "choices", choices: ["Dvě", "Tři", "Čtyři"], answer: "Tři"
-  },
-  {
-    lat: 49.057711, lon: 14.428288, name: "Šeptající strom", emoji: "🌳",
-    title: "Řeč stromů",
-    text: "Která část stromu je schovaná pod zemí a pomáhá mu pít vodu?",
-    type: "choices", choices: ["Kořeny", "Koruna", "Kůra"], answer: "Kořeny"
-  },
-  {
-    lat: 49.058011, lon: 14.428098, name: "Brána strážce", emoji: "🗝️",
-    title: "Poslední tajemství",
-    text: "Složte slovo z písmen R – A – K – P. Je to místo, kterým právě procházíte.",
-    type: "text", answer: "PARK"
+/* Anežka a ztracený Puntík – logika hry */
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const ADMIN = params.get('admin') === '1';
+  const SAVE_KEY = 'anezka-save-v1';
+
+  // ---------- stav ----------
+  let stations = [];          // ze stations.json
+  let state = { name: '', step: 0, paws: 0, started: false };
+  let pos = null;             // {lat,lng,acc}
+  let heading = null;
+  let watchId = null;
+  let arrived = false;
+  let sceneRunning = false;
+
+  const store = {
+    load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } },
+    save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} },
+    clear() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} },
+  };
+
+  function show(id) {
+    document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
   }
-];
 
-const ACTIVATION_RADIUS = 15;
-const STORAGE_KEY = "parkQuestProgress";
-const TEST_MODE = new URLSearchParams(location.search).get("test") === "1" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
-const APP_VERSION = "20";
-let current = Math.min(Number(localStorage.getItem(STORAGE_KEY)) || 0, checkpoints.length);
-let watchId = null;
-let taskOpen = false;
-let soundOn = true;
-let deviceHeading = null;
-let targetBearing = null;
-
-const $ = (id) => document.getElementById(id);
-const els = {
-  progressText: $("progressText"), percentText: $("percentText"), progressFill: $("progressFill"), steps: $("steps"),
-  stationLabel: $("stationLabel"), stationTitle: $("stationTitle"), stationHint: $("stationHint"), statusIcon: $("statusIcon"),
-  distanceValue: $("distanceValue"), accuracyValue: $("accuracyValue"), locationButton: $("locationButton"), retryButton: $("retryButton"),
-  locationMessage: $("locationMessage"), taskDialog: $("taskDialog"), taskForm: $("taskForm"), taskEmoji: $("taskEmoji"),
-  navigationBox: $("navigationBox"), directionArrow: $("directionArrow"), directionText: $("directionText"), compassHint: $("compassHint"), mapButton: $("mapButton"),
-  taskKicker: $("taskKicker"), taskTitle: $("taskTitle"), taskText: $("taskText"), answerArea: $("answerArea"),
-  answerMessage: $("answerMessage"), successDialog: $("successDialog"), restartButton: $("restartButton"), soundButton: $("soundButton"),
-  guideCard: $("guideCard"), guideAvatar: $("guideAvatar"), guideLine: $("guideLine"), speakButton: $("speakButton"), testPanel: $("testPanel"), testOpenTaskButton: $("testOpenTaskButton"),
-  testNextButton: $("testNextButton"), testResetButton: $("testResetButton"), testVideoButton: $("testVideoButton"), testArButton: $("testArButton"),
-  videoPanel: $("videoPanel"), taskVideo: $("taskVideo"), playVideoButton: $("playVideoButton"), videoHint: $("videoHint"),
-  arDialog: $("arDialog"), closeArButton: $("closeArButton"), startArButton: $("startArButton"), arMessage: $("arMessage"),
-  faceUserButton: $("faceUserButton"), waveButton: $("waveButton"), replaceArButton: $("replaceArButton"), arScaleSlider: $("arScaleSlider")
-};
-
-function render() {
-  const done = Math.min(current, checkpoints.length);
-  const percent = Math.round(done / checkpoints.length * 100);
-  els.progressText.textContent = `${done} ze ${checkpoints.length} listů`;
-  els.percentText.textContent = `${percent} %`;
-  els.progressFill.style.width = `${percent}%`;
-  els.steps.innerHTML = checkpoints.map((_, i) => `<span class="step ${i < done ? "done" : i === done ? "current" : ""}"><i>${i < done ? "✓" : i + 1}</i><span>Bod ${i + 1}</span></span>`).join("");
-
-  if (current >= checkpoints.length) {
-    els.stationLabel.textContent = "Hotovo";
-    els.stationTitle.textContent = "Poklad nalezen";
-    els.stationHint.textContent = "Výpravu jste úspěšně dokončili.";
-    els.statusIcon.textContent = "🏆";
-    els.distanceValue.textContent = "✓";
-    els.accuracyValue.textContent = "Všechny úkoly splněny";
-    els.locationButton.classList.add("hidden");
-    renderTestPanel();
-    return;
+  // ---------- zvuk ----------
+  let actx = null;
+  function audioCtx() {
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (actx && actx.state === 'suspended') actx.resume();
+    return actx;
   }
-  const point = checkpoints[current];
-  els.stationLabel.textContent = `Stanoviště ${current + 1} ze ${checkpoints.length}`;
-  els.stationTitle.textContent = point.name;
-  els.stationHint.textContent = "Vydejte se k cíli. Úkol se otevře, až budete na místě.";
-  els.statusIcon.textContent = "🧭";
-  renderTestPanel();
-}
+  function tone(freq, t0, dur, type = 'sine', vol = 0.25, slideTo = null) {
+    const c = audioCtx(); if (!c) return;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, c.currentTime + t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, c.currentTime + t0 + dur);
+    g.gain.setValueAtTime(0.0001, c.currentTime + t0);
+    g.gain.exponentialRampToValueAtTime(vol, c.currentTime + t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t0 + dur);
+    o.connect(g).connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + dur + 0.05);
+  }
+  const SFX = {
+    bark(v = 0.3, t = 0) { tone(520, t, 0.16, 'sawtooth', v, 240); tone(260, t, 0.16, 'square', v * 0.6, 150); },
+    bark3() { [0, 0.28, 0.56].forEach((t) => SFX.bark(0.3, t)); },
+    bark_far() { SFX.bark(0.07, 0); SFX.bark(0.06, 0.3); },
+    bell() { [0, 0.18, 0.36, 0.54].forEach((t) => tone(1760 + (t * 400), t, 0.4, 'sine', 0.18)); },
+    chime() { [660, 880, 1320].forEach((f, i) => tone(f, i * 0.12, 0.5, 'triangle', 0.2)); },
+    whine() { tone(900, 0, 0.5, 'sine', 0.12, 500); },
+    wave() { SFX.chime(); },
+  };
+  function sfx(name) { const c = audioCtx(); if (c && SFX[name]) SFX[name](); }
 
-function renderTestPanel() {
-  if (!TEST_MODE) return;
-  els.testPanel.classList.remove("hidden");
-  els.testOpenTaskButton.disabled = current >= checkpoints.length;
-  els.testNextButton.disabled = current >= checkpoints.length;
-}
+  // Hlas: nejdřív nahrávka audio/<a>.mp3, jinak hlas telefonu (čeština)
+  let currentAudio = null;
+  let cancelSpeak = null;
+  function speak(beat, textMs) {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => { if (done) return; done = true; cancelSpeak = null; try { speechSynthesis.cancel(); } catch (e) {}
+        if (currentAudio) { currentAudio.pause(); currentAudio = null; } resolve(); };
+      cancelSpeak = finish;
+      const useTTS = () => {
+        if (done) return;
+        const v = STORY.voices[beat.say] || {};
+        if ('speechSynthesis' in window) {
+          const u = new SpeechSynthesisUtterance(beat.text);
+          u.lang = 'cs-CZ'; u.pitch = v.pitch || 1; u.rate = v.rate || 1;
+          const voices = speechSynthesis.getVoices().filter((x) => /^cs/i.test(x.lang));
+          if (voices[0]) u.voice = voices[0];
+          u.onend = () => setTimeout(finish, 350);
+          u.onerror = () => setTimeout(finish, textMs);
+          try { speechSynthesis.cancel(); speechSynthesis.speak(u);
+            // pojistka, kdyby onend nikdy nepřišlo
+            setTimeout(finish, textMs + 6000);
+            return; } catch (e) {}
+        }
+        setTimeout(finish, textMs);
+      };
+      if (beat.a) {
+        const a = new Audio('audio/' + beat.a + '.mp3');
+        currentAudio = a;
+        let started = false;
+        a.addEventListener('ended', () => setTimeout(finish, 250));
+        a.addEventListener('error', () => { if (!started) { currentAudio = null; useTTS(); } });
+        a.addEventListener('playing', () => { started = true; });
+        a.play().catch(() => { if (!started) { currentAudio = null; useTTS(); } });
+        setTimeout(() => { if (!started && !done) { currentAudio = null; useTTS(); } }, 1500);
+      } else useTTS();
+    });
+  }
 
-window.parkQuestTestVideo = function parkQuestTestVideo() {
-  stopSpeech();
-  stopVideo();
-  taskOpen = false;
-  if (els.taskDialog.open) els.taskDialog.close();
-  if (els.successDialog.open) els.successDialog.close();
-  current = 0;
-  localStorage.setItem(STORAGE_KEY, "0");
-  render();
-  openTask();
-};
+  // ---------- GPS ----------
+  function haversine(a, b) {
+    const R = 6371000, rad = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+  function bearing(a, b) {
+    const rad = Math.PI / 180, d = (x) => x * rad;
+    const y = Math.sin(d(b.lng - a.lng)) * Math.cos(d(b.lat));
+    const x = Math.cos(d(a.lat)) * Math.sin(d(b.lat)) - Math.sin(d(a.lat)) * Math.cos(d(b.lat)) * Math.cos(d(b.lng - a.lng));
+    return (Math.atan2(y, x) / rad + 360) % 360;
+  }
+  function startGPS() {
+    if (watchId !== null || !('geolocation' in navigator)) return;
+    watchId = navigator.geolocation.watchPosition(
+      (p) => { pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; onPos(); },
+      (e) => { $('walk-hint').textContent = e.code === 1 ? 'Povolte prosím polohu v nastavení prohlížeče.' : 'Hledám signál GPS…'; if (ADMIN) $('admin-gps').textContent = 'GPS chyba: ' + e.message; },
+      { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
+  }
+  function startCompass() {
+    const handler = (e) => {
+      let h = null;
+      if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
+      else if (e.absolute && e.alpha != null) h = (360 - e.alpha) % 360;
+      else if (e.alpha != null && !('ondeviceorientationabsolute' in window)) h = (360 - e.alpha) % 360;
+      if (h !== null) { heading = h; renderArrow(); }
+    };
+    if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', handler, true);
+    else window.addEventListener('deviceorientation', handler, true);
+  }
+  async function askSensorPermission() {
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        await DeviceOrientationEvent.requestPermission();
+      }
+    } catch (e) {}
+  }
 
-function distanceMeters(lat1, lon1, lat2, lon2) {
-  const toRad = (v) => v * Math.PI / 180;
-  const R = 6371000;
-  const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
+  function currentStation() { return stations[state.step]; }
+  function hasCoords(s) { return s && typeof s.lat === 'number' && typeof s.lng === 'number'; }
 
-function bearingDegrees(lat1, lon1, lat2, lon2) {
-  const toRad = (v) => v * Math.PI / 180;
-  const toDeg = (v) => v * 180 / Math.PI;
-  const dLon = toRad(lon2 - lon1);
-  const y = Math.sin(dLon) * Math.cos(toRad(lat2));
-  const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
-  return (toDeg(Math.atan2(y, x)) + 360) % 360;
-}
-
-function cardinalDirection(degrees) {
-  const names = ["na sever", "na severovýchod", "na východ", "na jihovýchod", "na jih", "na jihozápad", "na západ", "na severozápad"];
-  return names[Math.round(degrees / 45) % 8];
-}
-
-function updateDirection() {
-  if (targetBearing === null) return;
-  const rotation = deviceHeading === null ? targetBearing : targetBearing - deviceHeading;
-  els.directionArrow.style.transform = `rotate(${rotation}deg)`;
-  els.directionText.textContent = cardinalDirection(targetBearing);
-  els.compassHint.textContent = deviceHeading === null ? "Šipka ukazuje směr vůči severu" : "Otáčejte se podle šipky";
-}
-
-function handleOrientation(event) {
-  const heading = typeof event.webkitCompassHeading === "number" ? event.webkitCompassHeading : (typeof event.alpha === "number" ? 360 - event.alpha : null);
-  if (heading !== null) { deviceHeading = heading; updateDirection(); }
-}
-
-async function enableCompass() {
-  try {
-    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-      if (await DeviceOrientationEvent.requestPermission() !== "granted") return;
+  function onPos() {
+    if (ADMIN && $('s-admin').classList.contains('active')) renderAdmin();
+    if (!$('s-walk').classList.contains('active')) return;
+    renderWalk();
+    const s = currentStation();
+    if (!arrived && hasCoords(s) && pos) {
+      const d = haversine(pos, s);
+      // při špatné přesnosti GPS zóna roste, ale ne víc než o polovinu
+      const r = (s.radius || 20) + Math.min(pos.acc || 0, (s.radius || 20) * 0.5);
+      if (d <= r) arrive();
     }
-    window.addEventListener("deviceorientationabsolute", handleOrientation, true);
-    window.addEventListener("deviceorientation", handleOrientation, true);
-  } catch (_) { /* Směr vůči severu zůstává použitelný. */ }
-}
-
-async function beginLocation() {
-  if (!navigator.geolocation) {
-    els.locationMessage.textContent = "Tento telefon bohužel nepodporuje určování polohy.";
-    return;
   }
-  els.locationButton.classList.add("hidden");
-  els.retryButton.classList.remove("hidden");
-  els.locationMessage.textContent = "Hledám vaši polohu…";
-  await enableCompass();
-  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-  watchId = navigator.geolocation.watchPosition(handlePosition, handleLocationError, {
-    enableHighAccuracy: true, maximumAge: 3000, timeout: 15000
+
+  // ---------- obrazovka cesty ----------
+  function pawsHTML(n) {
+    let h = '';
+    for (let i = 0; i < 3; i++) h += `<div class="p ${i < n ? 'on' : ''}">${ART.items[i === 1 ? 'mokra' : 'tlapka']()}</div>`;
+    return h;
+  }
+  function renderArrow() {
+    const s = currentStation();
+    if (!pos || !hasCoords(s) || heading === null) return;
+    const rot = (bearing(pos, s) - heading + 360) % 360;
+    $('arrow').style.transform = `rotate(${rot}deg)`;
+  }
+  function renderWalk() {
+    const st = STORY.stations[state.step];
+    const s = currentStation();
+    $('walk-icon').innerHTML = ART.byName(st.icon, { mood: 'happy', leash: false });
+    $('walk-text').textContent = 'Jdeme najít ' + st.find;
+    $('paws').innerHTML = pawsHTML(state.paws);
+    if (!hasCoords(s)) {
+      $('dist').textContent = '';
+      $('walk-hint').textContent = 'Toto stanoviště ještě nemá uloženou polohu. Použijte tlačítko dole.';
+      return;
+    }
+    if (!pos) { $('dist').textContent = '…'; $('walk-hint').textContent = 'Hledám signál GPS…'; return; }
+    const d = Math.round(haversine(pos, s));
+    $('dist').textContent = d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : d + ' m';
+    $('walk-hint').textContent = d < 40 ? 'Už jsme skoro tam! Rozhlédni se.' : (heading === null ? 'Jdi dál po cestě, vzdálenost se zmenšuje.' : 'Jdi ve směru šipky.');
+    renderArrow();
+  }
+  function goWalk() {
+    arrived = false;
+    show('s-walk');
+    renderWalk();
+  }
+  function arrive() {
+    if (arrived) return;
+    arrived = true;
+    try { navigator.vibrate && navigator.vibrate([200, 100, 200, 100, 400]); } catch (e) {}
+    sfx('chime');
+    const st = STORY.stations[state.step];
+    $('arrive-art').innerHTML = ART.byName(st.icon, { mood: 'happy', leash: false });
+    show('s-arrive');
+  }
+
+  // ---------- kamera ----------
+  let stream = null;
+  async function camOn() {
+    const v = $('cam');
+    try {
+      if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      v.srcObject = stream; await v.play().catch(() => {});
+      v.classList.remove('off'); $('cam-fallback').classList.add('off');
+    } catch (e) { v.classList.add('off'); $('cam-fallback').classList.remove('off'); }
+  }
+  function camOff() {
+    if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+    $('cam').srcObject = null;
+  }
+
+  // ---------- scéna ----------
+  const stage = () => $('stage');
+  function setActors(list) {
+    const el = stage();
+    const keep = new Set(list.map((a) => a.n));
+    [...el.children].forEach((c) => { if (!keep.has(c.dataset.n)) c.remove(); });
+    list.forEach((a) => {
+      let node = el.querySelector(`[data-n="${a.n}"]`);
+      const html = ART.byName(a.n, a.o || {});
+      if (!node) {
+        node = document.createElement('div');
+        node.dataset.n = a.n;
+        node.className = 'actor enter slot-' + a.slot;
+        node.innerHTML = html;
+        el.appendChild(node);
+        setTimeout(() => node.classList.remove('enter'), 700);
+      } else if (a.o) node.innerHTML = html;
+      node.classList.remove('slot-l', 'slot-r', 'slot-c'); node.classList.add('slot-' + a.slot);
+      if (a.act === 'jump') { node.classList.add('jump'); setTimeout(() => node.classList.remove('jump'), 900); }
+    });
+  }
+  function talking(name, on) {
+    const node = stage().querySelector(`[data-n="${name}"]`);
+    if (node) node.classList.toggle('talking', on);
+  }
+  function waitTap(label, iconKey) {
+    return new Promise((resolve) => {
+      const b = $('btn-tap');
+      b.innerHTML = (iconKey ? `<span class="ic">${ART.byName ? (ART.items[iconKey] ? ART.items[iconKey]() : ART.byName(iconKey, {})) : ''}</span>` : '') + label;
+      b.hidden = false;
+      b.onclick = () => { b.hidden = true; b.onclick = null; resolve(); };
+    });
+  }
+  function collect(kind, hint, sound) {
+    return new Promise((resolve) => {
+      const layer = $('collect-layer');
+      const it = document.createElement('div');
+      it.className = 'item';
+      it.innerHTML = ART.items[kind]() + `<div class="hint">${hint || 'Klepni!'}</div>`;
+      layer.appendChild(it);
+      it.onclick = () => {
+        it.onclick = null; it.classList.add('got');
+        if (sound) sfx(sound); else sfx('chime');
+        if (kind !== 'obojek') state.paws = Math.min(3, state.paws + 1);
+        else state.paws = Math.min(3, Math.max(state.paws, 3));
+        store.save(); $('scene-paws').innerHTML = pawsHTML(state.paws);
+        setTimeout(() => { it.remove(); resolve(); }, 700);
+      };
+    });
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function runScene(i) {
+    if (sceneRunning) return;
+    sceneRunning = true;
+    show('s-scene');
+    $('subtitle').classList.add('hide');
+    $('scene-paws').innerHTML = pawsHTML(state.paws);
+    stage().innerHTML = '';
+    await camOn();
+    const beats = STORY.stations[i].beats;
+    for (const b of beats) {
+      if (b.show) setActors(b.show);
+      else if (b.say) {
+        $('sub-who').textContent = STORY.voices[b.say].label;
+        $('sub-text').textContent = b.text;
+        $('subtitle').classList.remove('hide');
+        talking(b.say, true);
+        const est = Math.max(1500, b.text.length * 62);
+        await speak(b, est);
+        talking(b.say, false);
+      } else if (b.tap) {
+        $('subtitle').classList.add('hide');
+        await waitTap(b.tap, b.icon);
+        if (b.sfx) sfx(b.sfx);
+      } else if (b.collect) {
+        $('subtitle').classList.add('hide');
+        await collect(b.collect, b.hint, b.sfx);
+      } else if (b.sfx) sfx(b.sfx);
+      else if (b.wait) await sleep(b.wait);
+      else if (b.act === 'vanish') {
+        stage().querySelectorAll('.actor:not([data-n="strom"])').forEach((n) => n.classList.add('vanish'));
+        sfx('chime'); await sleep(1700);
+      }
+    }
+    camOff();
+    sceneRunning = false;
+    $('subtitle').classList.add('hide');
+    if (i >= STORY.stations.length - 1) { state.step = STORY.stations.length; store.save(); finish(); }
+    else { state.step = i + 1; store.save(); goWalk(); }
+  }
+
+  // klepnutí na "Dál" přeskočí právě mluvenou větu
+  $('btn-skip').addEventListener('click', () => { if (cancelSpeak) cancelSpeak(); });
+
+  // ---------- odměna ----------
+  async function finish() {
+    show('s-reward');
+    const dataUrl = await buildReward(state.name || 'Hledač');
+    $('reward-img').src = dataUrl;
+    $('reward-dl').href = dataUrl;
+    $('reward-dl').setAttribute('download', 'puntik-' + (state.name || 'hledac').toLowerCase().replace(/[^a-z0-9ěščřžýáíéúůďťňó]+/gi, '-') + '.png');
+  }
+  function svgToImg(svg, w, h) {
+    return new Promise((res, rej) => {
+      const s = svg.replace('<svg ', `<svg width="${w}" height="${h}" `);
+      const img = new Image();
+      img.onload = () => res(img); img.onerror = rej;
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+    });
+  }
+  async function buildReward(name) {
+    const W = 1080, H = 1350;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#9fdcf0'); bg.addColorStop(0.55, '#d8f1df'); bg.addColorStop(0.551, '#6f9e58'); bg.addColorStop(1, '#2f6b45');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(880, 190, 90, 0, 7); g.fill();
+    g.fillStyle = '#fffaf0'; g.strokeStyle = '#e3b341'; g.lineWidth = 14; g.lineJoin = 'round';
+    g.beginPath(); g.roundRect(60, 60, W - 120, 250, 40); g.fill(); g.stroke();
+    g.fillStyle = '#b5596c'; g.textAlign = 'center';
+    g.font = '800 70px "Trebuchet MS", sans-serif'; g.fillText('Pomohl/a jsi najít', W / 2, 160);
+    g.fillStyle = '#2f6b45'; g.font = '800 96px "Trebuchet MS", sans-serif'; g.fillText('Puntíka!', W / 2, 262);
+    try {
+      const [an, pu, tr] = await Promise.all([
+        svgToImg(ART.anezka({ mood: 'happy', leash: false }), 400, 720),
+        svgToImg(ART.puntik(), 420, 340),
+        svgToImg(ART.strom({ peek: false }), 520, 730),
+      ]);
+      g.drawImage(tr, 520, 380, 520, 730);
+      g.drawImage(an, 180, 480, 400, 720);
+      g.drawImage(pu, 560, 880, 420, 340);
+      const paw = await svgToImg(ART.items.tlapka(), 130, 130);
+      for (let i = 0; i < 3; i++) g.drawImage(paw, W / 2 - 215 + i * 150, 330, 130, 130);
+    } catch (e) {}
+    g.fillStyle = '#fff'; g.font = '800 84px "Trebuchet MS", sans-serif';
+    g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 8;
+    g.fillText(name, W / 2, 1290);
+    return c.toDataURL('image/png');
+  }
+
+  // ---------- start ----------
+  function initStartArt() {
+    $('start-art').innerHTML = ART.anezka({ mood: 'happy', leash: true }) + '<span class="pup">' + ART.puntik() + '</span>';
+    const pup = $('start-art').querySelector('.pup'); pup.style.height = '36%'; pup.firstElementChild.style.height = '100%';
+  }
+  async function beginGame(resume) {
+    audioCtx();                       // odemkne zvuk (iOS)
+    if (!resume) { state = { name: $('in-name').value.trim(), step: 0, paws: 0, started: true }; store.save(); }
+    await askSensorPermission();
+    startCompass(); startGPS();
+    // krátké zahřátí řeči (nutí prohlížeč načíst hlasy)
+    try { speechSynthesis.getVoices(); } catch (e) {}
+    if (state.step >= STORY.stations.length) return finish();
+    goWalk();
+  }
+  $('btn-start').addEventListener('click', () => beginGame(false));
+  $('btn-continue').addEventListener('click', () => beginGame(true));
+  $('btn-hello').addEventListener('click', () => { audioCtx(); runScene(state.step); });
+  $('btn-manual').addEventListener('click', () => { audioCtx(); arrive(); });
+  $('btn-again').addEventListener('click', () => { store.clear(); location.href = location.pathname; });
+
+  // ---------- správcovský režim ----------
+  let adminCapture = null; // {i, fixes:[]}
+  function renderAdmin() {
+    $('admin-gps').textContent = pos ? `GPS: ${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)} (přesnost ±${Math.round(pos.acc)} m)` : 'Čekám na GPS…';
+    const list = $('admin-list');
+    if (!list.dataset.built) {
+      list.dataset.built = '1';
+      list.innerHTML = '';
+      stations.forEach((s, i) => {
+        const row = document.createElement('div'); row.className = 'arow'; row.dataset.i = i;
+        row.innerHTML = `<div class="nm">${i + 1}. ${s.name}</div><div class="st"></div><button>Uložit tady</button>
+          <label>Okruh <input type="number" min="8" max="60" value="${s.radius || 20}"> m</label>`;
+        row.querySelector('button').onclick = () => captureStation(i);
+        row.querySelector('input').onchange = (e) => { s.radius = Math.max(8, Math.min(60, +e.target.value || 20)); };
+        list.appendChild(row);
+      });
+    }
+    [...list.children].forEach((row, i) => {
+      const s = stations[i];
+      let t = hasCoords(s) ? `${s.lat.toFixed(6)}, ${s.lng.toFixed(6)}` : 'zatím neuloženo';
+      if (hasCoords(s) && pos) t += ` · od vás ${Math.round(haversine(pos, s))} m`;
+      if (adminCapture && adminCapture.i === i) t = `Měřím… ${adminCapture.fixes.length}/6`;
+      row.querySelector('.st').textContent = t;
+    });
+  }
+  function captureStation(i) {
+    if (!pos) { $('admin-msg').textContent = 'Zatím nemám GPS signál.'; return; }
+    adminCapture = { i, fixes: [] };
+    const iv = setInterval(() => {
+      if (pos) adminCapture.fixes.push({ ...pos });
+      if (adminCapture.fixes.length >= 6) {
+        clearInterval(iv);
+        const f = adminCapture.fixes;
+        const w = f.map((x) => 1 / Math.max(5, x.acc));
+        const sw = w.reduce((a, b) => a + b, 0);
+        stations[i].lat = f.reduce((a, x, k) => a + x.lat * w[k], 0) / sw;
+        stations[i].lng = f.reduce((a, x, k) => a + x.lng * w[k], 0) / sw;
+        adminCapture = null;
+        $('admin-msg').textContent = `Stanoviště ${i + 1} uloženo v telefonu. Nezapomeňte „Odeslat na server“.`;
+        renderAdmin();
+      } else renderAdmin();
+    }, 1000);
+  }
+  async function adminSend() {
+    const payload = { password: $('admin-pass').value, stations };
+    try {
+      const r = await fetch('save.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const j = await r.json();
+      $('admin-msg').textContent = j.ok ? 'Uloženo na server.' : 'Chyba: ' + j.error;
+    } catch (e) { $('admin-msg').textContent = 'Tento web neumí ukládat. Použijte „Stáhnout stations.json“.'; }
+  }
+  $('admin-send').addEventListener('click', adminSend);
+  $('admin-dl').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({ stations }, null, 2) + '\n'], { type: 'application/json' });
+    const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'stations.json';
+    document.body.appendChild(l); l.click(); l.remove();
+    $('admin-msg').textContent = 'Soubor stations.json je stažený. Nahraďte jím starý ve složce hry a web znovu nahrajte.';
   });
-}
+  $('admin-copy').addEventListener('click', async () => {
+    const txt = JSON.stringify({ stations }, null, 2);
+    try { await navigator.clipboard.writeText(txt); $('admin-msg').textContent = 'JSON zkopírován.'; } catch (e) { $('admin-msg').textContent = txt; }
+  });
+  $('admin-close').addEventListener('click', () => { location.href = location.pathname; });
 
-function handlePosition(position) {
-  if (current >= checkpoints.length) return;
-  const target = checkpoints[current];
-  const { latitude, longitude, accuracy } = position.coords;
-  const distance = distanceMeters(latitude, longitude, target.lat, target.lon);
-  targetBearing = bearingDegrees(latitude, longitude, target.lat, target.lon);
-  els.navigationBox.classList.remove("hidden");
-  els.mapButton.classList.remove("hidden");
-  els.mapButton.href = `https://www.google.com/maps/dir/?api=1&destination=${target.lat},${target.lon}&travelmode=walking`;
-  updateDirection();
-  els.distanceValue.textContent = distance < 1000 ? `${Math.round(distance)} m` : `${(distance / 1000).toFixed(1)} km`;
-  els.accuracyValue.textContent = `Přesnost GPS přibližně ±${Math.round(accuracy)} m`;
-  els.locationMessage.textContent = distance <= ACTIVATION_RADIUS ? "Jste na místě!" : distance < 60 ? "Už jste blízko, rozhlížejte se." : "Pokračujte směrem ke stanovišti.";
-  if (distance <= ACTIVATION_RADIUS && !taskOpen) openTask();
-}
-
-function handleLocationError(error) {
-  const messages = {
-    1: "Poloha nebyla povolena. V nastavení prohlížeče ji prosím zapněte.",
-    2: "Telefon nyní nedokáže určit polohu. Zkuste přejít na otevřené místo.",
-    3: "Určení polohy trvá příliš dlouho. Zkuste to znovu."
-  };
-  els.locationMessage.textContent = messages[error.code] || "Polohu se nepodařilo zjistit.";
-}
-
-function guideIntro(point) {
-  return `Ahoj, já jsem lišák Větvík. Jste u místa ${point.name}. Poslouchejte pozorně: ${point.text}`;
-}
-
-function stopSpeech() {
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-  if (els.speakButton) els.speakButton.textContent = "🔊 Přečíst úkol";
-  if (els.guideAvatar) els.guideAvatar.classList.remove("speaking");
-  if (els.taskVideo) els.taskVideo.pause();
-}
-
-function stopVideo() {
-  if (!els.taskVideo) return;
-  els.taskVideo.pause();
-  els.taskVideo.currentTime = 0;
-}
-
-async function playTaskVideo() {
-  if (!els.taskVideo.src) return;
-  try {
-    await els.taskVideo.play();
-    els.playVideoButton.classList.add("hidden");
-    els.videoHint.textContent = "Video běží. Po skončení vyberte odpověď.";
-  } catch (_) {
-    els.playVideoButton.classList.remove("hidden");
-    els.videoHint.textContent = "Telefon čeká na klepnutí. Spusťte video tlačítkem.";
+  // ---------- spuštění ----------
+  async function init() {
+    initStartArt();
+    try {
+      const r = await fetch('stations.json?' + Date.now());
+      stations = (await r.json()).stations;
+    } catch (e) { stations = STORY.stations.map((s, i) => ({ id: i + 1, name: s.title, lat: null, lng: null, radius: 20 })); }
+    // počet stanovišť musí sedět s příběhem
+    while (stations.length < STORY.stations.length) stations.push({ id: stations.length + 1, name: STORY.stations[stations.length].title, lat: null, lng: null, radius: 20 });
+    if (ADMIN) { startGPS(); show('s-admin'); renderAdmin(); return; }
+    const saved = store.load();
+    if (saved && saved.started && saved.step > 0) {
+      state = saved;
+      $('btn-continue').hidden = false;
+      $('in-name').value = saved.name || '';
+    }
+    window.__game = { get state() { return state; }, stations, setPos(p) { pos = p; onPos(); }, arrive };
   }
-}
-
-function speakTask() {
-  if (!("speechSynthesis" in window)) {
-    els.guideLine.textContent = "Tenhle telefon bohužel neumí přečíst text nahlas.";
-    els.speakButton.disabled = true;
-    return;
-  }
-  if (!soundOn) {
-    els.guideLine.textContent = "Zvuk je vypnutý. Zapněte ho tlačítkem nahoře.";
-    return;
-  }
-  const point = checkpoints[current];
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(guideIntro(point));
-  utterance.lang = "cs-CZ";
-  utterance.rate = 0.9;
-  utterance.pitch = 1.1;
-  utterance.onstart = () => {
-    els.speakButton.textContent = "🛑 Zastavit čtení";
-    els.guideAvatar.classList.add("speaking");
-  };
-  utterance.onend = () => {
-    els.speakButton.textContent = "🔊 Přečíst úkol";
-    els.guideAvatar.classList.remove("speaking");
-  };
-  utterance.onerror = () => {
-    els.speakButton.textContent = "🔊 Přečíst úkol";
-    els.guideAvatar.classList.remove("speaking");
-    els.guideLine.textContent = "Hlas se nepodařilo spustit. Zkuste klepnout ještě jednou.";
-  };
-  window.speechSynthesis.speak(utterance);
-}
-
-function openTask() {
-  const point = checkpoints[current];
-  taskOpen = true;
-  els.taskEmoji.textContent = point.emoji;
-  els.taskKicker.textContent = `Úkol ${current + 1}`;
-  els.taskTitle.textContent = point.title;
-  els.taskText.textContent = point.text;
-  els.guideLine.textContent = `Jsem lišák Větvík. Našel jsem stopu u místa ${point.name}.`;
-  els.speakButton.disabled = !("speechSynthesis" in window);
-  els.speakButton.textContent = "🔊 Přečíst úkol";
-  if (point.video) {
-    els.taskForm.classList.add("has-video");
-    els.taskVideo.src = point.video;
-    els.videoPanel.classList.remove("hidden");
-    els.playVideoButton.classList.remove("hidden");
-    els.videoHint.textContent = "Nejdřív si pusťte video. Lišák Větvík vám řekne úkol.";
-    els.guideCard.classList.add("hidden");
-    els.taskEmoji.classList.add("hidden");
-  } else {
-    els.taskForm.classList.remove("has-video");
-    els.taskVideo.removeAttribute("src");
-    els.videoPanel.classList.add("hidden");
-    els.guideCard.classList.remove("hidden");
-    els.taskEmoji.classList.remove("hidden");
-  }
-  els.answerMessage.textContent = "";
-  els.answerArea.innerHTML = point.type === "choices"
-    ? point.choices.map((choice, i) => `<label class="choice"><input type="radio" name="answer" value="${choice}" ${i === 0 ? "required" : ""}><span>${choice}</span></label>`).join("")
-    : `<input class="text-answer" name="answer" autocomplete="off" placeholder="Napište slovo" required>`;
-  els.taskDialog.showModal();
-  chime(520);
-  if (point.video) playTaskVideo();
-}
-
-els.taskForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  stopSpeech();
-  stopVideo();
-  const value = new FormData(els.taskForm).get("answer")?.trim().toLocaleUpperCase("cs");
-  const expected = checkpoints[current].answer.toLocaleUpperCase("cs");
-  if (value !== expected) {
-    els.answerMessage.textContent = "To ještě není ono. Zkuste to společně znovu.";
-    chime(180);
-    return;
-  }
-  current += 1;
-  localStorage.setItem(STORAGE_KEY, String(current));
-  taskOpen = false;
-  els.taskDialog.close();
-  chime(740);
-  render();
-  els.distanceValue.textContent = "—";
-  els.navigationBox.classList.add("hidden");
-  els.mapButton.classList.add("hidden");
-  els.accuracyValue.textContent = current < checkpoints.length ? "Hledám další stanoviště…" : "Všechny úkoly splněny";
-  if (current >= checkpoints.length) {
-    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-    setTimeout(() => els.successDialog.showModal(), 350);
-  }
-});
-
-function chime(frequency) {
-  if (!soundOn) return;
-  try {
-    const context = new (window.AudioContext || window.webkitAudioContext)();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.frequency.value = frequency;
-    oscillator.type = "sine";
-    gain.gain.setValueAtTime(.08, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .25);
-    oscillator.connect(gain).connect(context.destination);
-    oscillator.start(); oscillator.stop(context.currentTime + .25);
-  } catch (_) { /* Zvuk je pouze doplněk. */ }
-}
-
-els.locationButton.addEventListener("click", beginLocation);
-els.retryButton.addEventListener("click", beginLocation);
-els.restartButton.addEventListener("click", () => {
-  stopSpeech(); current = 0; localStorage.removeItem(STORAGE_KEY); els.successDialog.close(); render(); beginLocation();
-});
-els.soundButton.addEventListener("click", () => {
-  soundOn = !soundOn; els.soundButton.textContent = soundOn ? "🔊" : "🔇";
-  if (!soundOn) stopSpeech();
-});
-els.speakButton.addEventListener("click", () => {
-  if ("speechSynthesis" in window && window.speechSynthesis.speaking) stopSpeech();
-  else speakTask();
-});
-els.playVideoButton.addEventListener("click", playTaskVideo);
-els.taskVideo.addEventListener("ended", () => {
-  els.playVideoButton.textContent = "▶ Pustit video znovu";
-  els.playVideoButton.classList.remove("hidden");
-  els.videoHint.textContent = "Teď můžete odpovědět na úkol.";
-});
-els.testOpenTaskButton.addEventListener("click", () => {
-  if (current < checkpoints.length && !taskOpen) openTask();
-});
-els.testVideoButton.addEventListener("click", window.parkQuestTestVideo);
-els.testArButton.addEventListener("click", async () => {
-  els.arDialog.showModal();
-  els.arMessage.textContent = "Připraveno. Klepněte na „Spustit AR kameru“. ";
-  window.BertaAR?.diagnose?.();
-});
-els.closeArButton.addEventListener("click", () => els.arDialog.close());
-els.startArButton.addEventListener("click", () => window.BertaAR?.start?.());
-els.faceUserButton.addEventListener("click", () => window.BertaAR?.faceUser?.());
-els.waveButton.addEventListener("click", () => window.BertaAR?.wave?.());
-els.replaceArButton.addEventListener("click", () => window.BertaAR?.replace?.());
-els.arScaleSlider.addEventListener("input", () => window.BertaAR?.setScale?.(Number(els.arScaleSlider.value)));
-els.testNextButton.addEventListener("click", () => {
-  if (current >= checkpoints.length) return;
-  stopSpeech();
-  stopVideo();
-  taskOpen = false;
-  if (els.taskDialog.open) els.taskDialog.close();
-  current += 1;
-  localStorage.setItem(STORAGE_KEY, String(current));
-  render();
-  if (current >= checkpoints.length) setTimeout(() => els.successDialog.showModal(), 200);
-});
-els.testResetButton.addEventListener("click", () => {
-  stopSpeech();
-  stopVideo();
-  taskOpen = false;
-  if (els.taskDialog.open) els.taskDialog.close();
-  if (els.successDialog.open) els.successDialog.close();
-  current = 0;
-  localStorage.removeItem(STORAGE_KEY);
-  render();
-});
-
-// Testovací zkratka funguje pouze lokálně: klávesa L simuluje příchod na místo.
-document.addEventListener("keydown", (event) => {
-  if (TEST_MODE && event.key.toLowerCase() === "l" && current < checkpoints.length) openTask();
-});
-
-render();
-console.info(`Tajemství parku – verze ${APP_VERSION}`);
-if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("service-worker.js?v=20").then((registration) => registration.update());
-}
+  init();
+})();

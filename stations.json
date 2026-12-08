@@ -1,0 +1,9 @@
+{
+  "stations": [
+    { "id": 1, "name": "Start (Anežka)", "lat": null, "lng": null, "radius": 20 },
+    { "id": 2, "name": "Veverka", "lat": null, "lng": null, "radius": 20 },
+    { "id": 3, "name": "Kačer u vody", "lat": null, "lng": null, "radius": 20 },
+    { "id": 4, "name": "Starý zahradník", "lat": null, "lng": null, "radius": 20 },
+    { "id": 5, "name": "Starý strom (Puntík)", "lat": null, "lng": null, "radius": 20 }
+  ]
+}

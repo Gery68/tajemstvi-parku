@@ -1,156 +1,93 @@
 <!doctype html>
 <html lang="cs">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#255b3b">
-  <meta name="description" content="Rodinná výprava za pokladem v parku">
-  <title>Tajemství parku</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2f6b45">
+<title>Anežka a ztracený Puntík</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="app-shell">
-    <header class="hero">
-      <div class="hero__top">
-        <span class="eyebrow">Rodinná výprava</span>
-        <button id="soundButton" class="icon-button" type="button" aria-label="Zapnout nebo vypnout zvuky">🔊</button>
-      </div>
-      <h1>Tajemství<br><span>starého parku</span></h1>
-      <p>Najděte tři ztracené listy a probuďte strážce parku.</p>
-    </header>
 
-    <section class="progress-card" aria-label="Postup výpravou">
-      <div class="progress-card__heading">
-        <strong id="progressText">0 ze 3 listů</strong>
-        <span id="percentText">0 %</span>
-      </div>
-      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
-      <div id="steps" class="steps" aria-hidden="true"></div>
-    </section>
+<!-- Úvod -->
+<section id="s-start" class="screen active">
+  <div class="start-art" id="start-art"></div>
+  <h1>Anežka a ztracený&nbsp;Puntík</h1>
+  <p class="lead">Pomoz holčičce z dávné minulosti najít jejího pejska. Projdeš park a potkáš pět kamarádů.</p>
+  <label class="field">Jak se jmenuje hledač?
+    <input id="in-name" type="text" maxlength="20" placeholder="Jméno dítěte" autocomplete="off">
+  </label>
+  <button id="btn-start" class="big">Začít hledat</button>
+  <button id="btn-continue" class="link" hidden>Pokračovat tam, kde jsme skončili</button>
+  <p class="small">Hra potřebuje polohu a kameru. Rodič drží telefon, dítě se dívá a poslouchá. Zapněte zvuk.</p>
+</section>
 
-    <section class="quest-card">
-      <div id="statusIcon" class="status-icon">🧭</div>
-      <p id="stationLabel" class="station-label">Stanoviště 1 ze 3</p>
-      <h2 id="stationTitle">Studna přání</h2>
-      <p id="stationHint" class="station-hint">Vydejte se k prvnímu místu. Kompas vás navede.</p>
-
-      <div class="distance-box">
-        <span>Vzdálenost k cíli</span>
-        <strong id="distanceValue">—</strong>
-        <small id="accuracyValue">Čekám na polohu…</small>
-      </div>
-
-      <div id="navigationBox" class="navigation-box hidden">
-        <div class="compass" aria-hidden="true">
-          <span class="compass-point compass-point--north">S</span>
-          <span class="compass-point compass-point--east">V</span>
-          <span class="compass-point compass-point--south">J</span>
-          <span class="compass-point compass-point--west">Z</span>
-          <span id="directionArrow" class="direction-arrow"><i></i></span>
-          <span class="compass-center"></span>
-        </div>
-        <div>
-          <span>Jděte směrem</span>
-          <strong id="directionText">—</strong>
-          <small id="compassHint">Šipka ukazuje směr vůči severu</small>
-        </div>
-      </div>
-
-      <button id="locationButton" class="primary-button" type="button">Povolit polohu</button>
-      <a id="mapButton" class="secondary-button hidden" href="#" target="_blank" rel="noopener">Otevřít pěší trasu v mapě</a>
-      <button id="retryButton" class="text-button hidden" type="button">Ověřit polohu znovu</button>
-      <p id="locationMessage" class="message" role="status"></p>
-    </section>
-
-    <section class="tip-card">
-      <span>🌿</span>
-      <p><strong>Malá rada</strong><br>Jděte pomalu a rozhlížejte se. Poklad nikam neuteče.</p>
-    </section>
-
-    <section id="testPanel" class="test-panel hidden" aria-label="Testovací režim">
-      <p><strong>Testovací režim</strong><br>Tady můžete doma zkoušet úkoly bez chození po parku.</p>
-      <button id="testArButton" class="primary-button ar-test-button" type="button">Zobrazit Bertu v AR</button>
-      <button id="testVideoButton" class="primary-button" type="button" onclick="window.parkQuestTestVideo && window.parkQuestTestVideo()">Vyzkoušet video 1</button>
-      <button id="testOpenTaskButton" class="secondary-button" type="button">Otevřít aktuální úkol</button>
-      <button id="testNextButton" class="text-button" type="button">Přejít na další stanoviště</button>
-      <button id="testResetButton" class="text-button" type="button">Začít test od začátku</button>
-    </section>
-  </main>
-
-  <dialog id="taskDialog" class="task-dialog">
-    <form id="taskForm" method="dialog">
-      <div class="task-dialog__badge">Nalezeno!</div>
-      <div id="guideCard" class="guide-card" aria-label="Lesní průvodce">
-        <div id="guideAvatar" class="guide-avatar" aria-hidden="true">
-          <img src="assets/lisak-vetvik.png" alt="">
-        </div>
-        <div class="guide-speech">
-          <strong>Lišák Větvík</strong>
-          <p id="guideLine">Našel jsem stopu. Poslechněte si úkol.</p>
-          <button id="speakButton" class="speak-button" type="button">🔊 Přečíst úkol</button>
-        </div>
-      </div>
-      <div id="videoPanel" class="video-panel hidden">
-        <div class="video-frame">
-          <video id="taskVideo" class="task-video" controls playsinline preload="metadata"></video>
-        </div>
-        <button id="playVideoButton" class="video-play-button" type="button">▶ Spustit video s úkolem</button>
-        <p id="videoHint" class="video-hint">Nejdřív si pusťte video. Lišák Větvík vám řekne úkol.</p>
-      </div>
-      <div id="taskEmoji" class="task-emoji">🍃</div>
-      <p id="taskKicker" class="station-label">Úkol 1</p>
-      <h2 id="taskTitle">Hádanka studny</h2>
-      <p id="taskText" class="task-text"></p>
-      <div id="answerArea" class="answer-area"></div>
-      <p id="answerMessage" class="answer-message" role="alert"></p>
-      <button class="primary-button" value="submit" type="submit">Potvrdit odpověď</button>
-    </form>
-  </dialog>
-
-  <dialog id="successDialog" class="task-dialog success-dialog">
-    <div class="confetti" aria-hidden="true">✦ 🍃 ✨ 🍂 ✦</div>
-    <div class="task-emoji">🏆</div>
-    <p class="station-label">Výprava dokončena</p>
-    <h2>Strážce parku je vzhůru!</h2>
-    <p>Našli jste všechny tři listy. Teď už znáte tajemství starého parku.</p>
-    <button id="restartButton" class="primary-button" type="button">Hrát znovu</button>
-  </dialog>
-
-  <dialog id="arDialog" class="ar-dialog">
-    <div class="ar-panel">
-      <button id="closeArButton" class="ar-close-button" type="button" aria-label="Zavřít AR režim">×</button>
-      <p class="station-label">Testovací AR režim</p>
-      <h2>Berta v AR</h2>
-      <p class="ar-help">Spusťte AR kameru, namiřte telefon na podlahu a klepněte na nalezenou plochu. Berta se umístí až po klepnutí.</p>
-      <button id="startArButton" class="primary-button ar-launch-button" type="button">Spustit AR kameru</button>
-      <div class="ar-diagnostics" aria-label="AR diagnostika">
-        <div><span>navigator.xr</span><strong id="diagNavigatorXr">—</strong></div>
-        <div><span>immersive-ar</span><strong id="diagImmersiveAr">—</strong></div>
-        <div><span>hit-test</span><strong id="diagHitTest">—</strong></div>
-        <div><span>HTTPS</span><strong id="diagHttps">—</strong></div>
-        <p id="diagError">Chyba: —</p>
-      </div>
-      <div class="ar-controls">
-        <button id="faceUserButton" class="secondary-button" type="button">Otočit k sobě</button>
-        <button id="waveButton" class="secondary-button" type="button">Zamávat</button>
-        <button id="replaceArButton" class="text-button" type="button">Umístit znovu</button>
-        <label class="ar-size-control">Velikost
-          <input id="arScaleSlider" type="range" min="0.3" max="2" step="0.1" value="1">
-        </label>
-      </div>
-      <p id="arMessage" class="ar-message" role="status">Připraveno k testu.</p>
-    </div>
-  </dialog>
-
-  <div id="arOverlay" class="ar-overlay hidden">
-    <div class="ar-overlay-ui">
-      <p id="arOverlayMessage">Hledám podlahu…</p>
-      <button id="exitArButton" type="button">Ukončit AR</button>
-    </div>
+<!-- Cesta na stanoviště -->
+<section id="s-walk" class="screen">
+  <div class="topbar">
+    <div id="paws" class="paws"></div>
   </div>
+  <div class="walk-target">
+    <div id="walk-icon" class="walk-icon"></div>
+    <div id="walk-text" class="walk-text"></div>
+  </div>
+  <div class="compass">
+    <svg id="arrow" viewBox="0 0 100 100"><path d="M50 6 L82 78 L50 62 L18 78Z" fill="#fff" stroke="#2f6b45" stroke-width="5" stroke-linejoin="round"/></svg>
+    <div id="dist" class="dist">…</div>
+  </div>
+  <div id="walk-hint" class="walk-hint">Hledám signál GPS…</div>
+  <button id="btn-manual" class="link bottom">Jsme na místě (ručně)</button>
+</section>
 
-  <script type="module" src="ar-berta.js?v=20"></script>
-  <script src="app.js?v=20"></script>
+<!-- Příchod -->
+<section id="s-arrive" class="screen">
+  <div class="arrive-box">
+    <div class="sparkle" id="arrive-art"></div>
+    <h2>Něco tu je!</h2>
+    <p>Namiř telefon před sebe a pozdrav.</p>
+    <button id="btn-hello" class="big">Ahoj!</button>
+  </div>
+</section>
+
+<!-- Scéna s kamerou -->
+<section id="s-scene" class="screen">
+  <video id="cam" playsinline muted autoplay></video>
+  <div id="cam-fallback" class="cam-fallback"></div>
+  <div id="stage" class="stage"></div>
+  <div id="collect-layer" class="collect-layer"></div>
+  <div id="subtitle" class="subtitle"><b id="sub-who"></b><span id="sub-text"></span></div>
+  <button id="btn-tap" class="big tap" hidden></button>
+  <div id="scene-topbar" class="scene-top"><div id="scene-paws" class="paws"></div><button id="btn-skip" class="skip">Dál ▸</button></div>
+</section>
+
+<!-- Odměna -->
+<section id="s-reward" class="screen">
+  <h2>Puntík je doma!</h2>
+  <img id="reward-img" alt="Obrázek za splnění hry">
+  <a id="reward-dl" class="big" download="puntik.png">Uložit obrázek</a>
+  <button id="btn-again" class="link">Hrát znovu</button>
+</section>
+
+<!-- Správcovský režim -->
+<section id="s-admin" class="screen">
+  <h2>Správce stanovišť</h2>
+  <p class="small" id="admin-gps">Čekám na GPS…</p>
+  <div id="admin-list"></div>
+  <label class="field" hidden>Heslo správce
+    <input id="admin-pass" type="password" autocomplete="off">
+  </label>
+  <button id="admin-send" class="big" hidden>Odeslat na server</button>
+  <button id="admin-dl" class="big">Stáhnout stations.json</button>
+  <button id="admin-copy" class="link">Zkopírovat JSON</button>
+  <p id="admin-msg" class="small"></p>
+  <button id="admin-close" class="link">Zavřít správce</button>
+</section>
+
+<div id="rotate-note" class="note" hidden></div>
+
+<script src="art.js"></script>
+<script src="story.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

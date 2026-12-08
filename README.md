@@ -1,13 +1,22 @@
-# Tajemství starého parku
+# Anežka a ztracený Puntík – statický hosting (bez PHP)
 
-Mobilní webová hra pro děti a rodiny. Hráč postupně navštíví tři GPS stanoviště, splní úkol a odemkne další bod.
+Celá složka je statická, stačí ji nahrát na jakýkoli hosting s HTTPS (Netlify, Cloudflare Pages, GitHub Pages).
 
-## Spuštění
+## Nahrání
+- Netlify: otevřete app.netlify.com/drop a přetáhněte celou složku. Dostanete adresu https://něco.netlify.app.
+- GitHub Pages: nahrajte složku do repozitáře a zapněte Pages v nastavení.
 
-Aplikace potřebuje kvůli GPS bezpečné připojení HTTPS (na počítači funguje také `localhost`). Nahrajte obsah složky na běžný webhosting s HTTPS, případně ji lokálně spusťte webovým serverem.
+## Nastavení stanovišť
+1. V parku otevřete `https://vase-adresa/?admin=1`.
+2. U každého stanoviště klepněte na „Uložit tady“ (6 sekund měří).
+3. Klepněte na „Stáhnout stations.json“.
+4. Soubor `stations.json` ve složce nahraďte staženým a web znovu nahrajte (u Netlify přetáhněte složku znovu).
 
-## Nastavení hry
+## Hlasy
+Nahrávky MP3 patří do `audio/`, seznam souborů je v `audio/README.md`. Bez nich čte věty hlas telefonu.
 
-Souřadnice, názvy a úkoly jsou v poli `checkpoints` na začátku souboru `app.js`. Aktivační vzdálenost určuje hodnota `ACTIVATION_RADIUS` a nyní je nastavena na 15 metrů.
+## Zkouška bez parku
+Otevřete `https://vase-adresa/?demo=1`. Hra poběží s předstíraným GPS a ovládacím panelem nahoře.
 
-Při místním testování na počítači lze příchod na stanoviště simulovat klávesou `L`.
+## 3D AR zkouška (Android)
+Otevřete `https://vase-adresa/ar.html` v Chrome na telefonu s Androidem (potřebuje Služby Google Play pro AR). Bez AR funguje „Náhled na obrazovce“.
