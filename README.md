@@ -20,3 +20,6 @@ Otevřete `https://vase-adresa/?demo=1`. Hra poběží s předstíraným GPS a o
 
 ## 3D AR zkouška (Android)
 Otevřete `https://vase-adresa/ar.html` v Chrome na telefonu s Androidem (potřebuje Služby Google Play pro AR). Bez AR funguje „Náhled na obrazovce“.
+
+## Ukotvení postav
+Postavy stojí ve světě na jednom místě a při otáčení telefonu zůstávají na místě (využívá gyroskop, funguje na iPhonu i Androidu). Tlačítko „Postav sem“ je postaví znovu před kameru.

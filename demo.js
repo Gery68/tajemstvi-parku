@@ -47,7 +47,7 @@
   });
   const sendHeading = () => {
     ['deviceorientationabsolute', 'deviceorientation'].forEach((t) => {
-      try { window.dispatchEvent(new DeviceOrientationEvent(t, { alpha: (360 - heading) % 360, beta: 0, gamma: 0, absolute: true })); } catch (e) {}
+      try { window.dispatchEvent(new DeviceOrientationEvent(t, { alpha: (360 - heading) % 360, beta: 90, gamma: 0, absolute: true })); } catch (e) {}
     });
   };
 
@@ -74,7 +74,7 @@
   // ---- ovládací panel ----
   const css = document.createElement('style');
   css.textContent = `
-  #demo-bar{position:fixed;z-index:9999;top:max(8px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font:600 13px/1.3 system-ui,sans-serif;color:#fff;max-width:calc(100vw - 150px)}
+  #demo-bar{position:fixed;z-index:9999;top:62px;left:50%;transform:translateX(-50%);font:600 13px/1.3 system-ui,sans-serif;color:#fff;max-width:calc(100vw - 150px)}
   #demo-bar .pill{background:#b5463c;border:0;color:#fff;border-radius:16px;padding:7px 14px;font:inherit;box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:pointer;white-space:nowrap}
   #demo-bar .panel{margin-top:8px;background:rgba(30,20,15,.94);border-radius:16px;padding:12px;display:none;flex-direction:column;gap:8px;min-width:250px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
   #demo-bar.open .panel{display:flex}

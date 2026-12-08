@@ -130,3 +130,7 @@ button, a.big { font: inherit; cursor: pointer; }
 .arow input[type=number] { width: 64px; padding: 6px; border-radius: 8px; border: 0; font: inherit; }
 .note { position: fixed; left: 0; right: 0; top: 0; background: #b5463c; color: #fff; text-align: center; padding: 8px; z-index: 99; font-size: 14px; }
 [hidden] { display: none !important; }
+
+.top-btns { display: flex; gap: 6px; }
+.find-hint { position: absolute; z-index: 5; left: 50%; top: 64px; transform: translateX(-50%); background: rgba(0,0,0,.6); color: #fff; font-weight: 800; font-size: 17px; padding: 8px 16px; border-radius: 18px; white-space: nowrap; }
+.actor.world { position: absolute; }

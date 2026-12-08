@@ -14,6 +14,8 @@
   let watchId = null;
   let arrived = false;
   let sceneRunning = false;
+  let orient = null;          // poslední natočení telefonu {a,b,g} ve stupních
+  let worldAnchor = null;     // směr, kam jsme postavili postavičky (vodorovně)
 
   const store = {
     load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } },
@@ -114,6 +116,7 @@
   }
   function startCompass() {
     const handler = (e) => {
+      if (e.alpha != null && e.beta != null) orient = { a: e.alpha, b: e.beta, g: e.gamma || 0 };
       let h = null;
       if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
       else if (e.absolute && e.alpha != null) h = (360 - e.alpha) % 360;
@@ -261,6 +264,7 @@
   async function runScene(i) {
     if (sceneRunning) return;
     sceneRunning = true;
+    worldAnchor = null;
     show('s-scene');
     $('subtitle').classList.add('hide');
     $('scene-paws').innerHTML = pawsHTML(state.paws);
@@ -297,6 +301,59 @@
     if (i >= STORY.stations.length - 1) { state.step = STORY.stations.length; store.save(); finish(); }
     else { state.step = i + 1; store.save(); goWalk(); }
   }
+
+
+  // ---------- ukotvení postaviček ve světě (gyroskop) ----------
+  // Postavičky stojí na zemi několik metrů před dítětem a při otáčení telefonu zůstávají na místě.
+  // Funguje na iPhonu i Androidu, nepotřebuje WebXR. Neumí chůzi kolem postavičky (ta je plochá kresba).
+  const RAD = Math.PI / 180, VFOV = 62, CAMH = 1.15;
+  const SIZE = { anezka: [1.25, 2.6], veverka: [0.55, 1.7], kacer: [0.5, 1.7], zahradnik: [1.6, 2.8], puntik: [0.5, 1.6], strom: [3.2, 5.5] };
+  const ARATIO = { anezka: 0.55, veverka: 1.0, kacer: 1.1, zahradnik: 0.56, puntik: 1.25, strom: 0.72 };
+  function rotMatrix(o) {
+    const a = o.a * RAD, b = o.b * RAD, g = o.g * RAD;
+    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+    return [ca * cg - sa * sb * sg, -cb * sa, cg * sa * sb + ca * sg,
+            cg * sa + ca * sb * sg, ca * cb, sa * sg - ca * cg * sb,
+            -cb * sg, sb, cb * cg];
+  }
+  function setWorldAnchor() {
+    const R = rotMatrix(orient);
+    let x = -R[2], y = -R[5];                       // kam míří kamera
+    if (Math.hypot(x, y) < 0.25) { x = R[1]; y = R[4]; } // telefon míří k zemi: vezmeme horní hranu telefonu
+    const n = Math.hypot(x, y) || 1;
+    worldAnchor = { x: x / n, y: y / n };
+  }
+  function worldTick() {
+    requestAnimationFrame(worldTick);
+    const sc = $('s-scene');
+    if (!sc || !sc.classList.contains('active')) return;
+    const nodes = [...stage().children];
+    const find = $('find-hint');
+    if (!orient) { nodes.forEach((n) => { n.classList.remove('world'); n.removeAttribute('style'); }); find.hidden = true; return; }
+    if (!worldAnchor) setWorldAnchor();
+    const R = rotMatrix(orient), W = innerWidth, H = innerHeight, f = (H / 2) / Math.tan(VFOV * RAD / 2);
+    const rect = stage().getBoundingClientRect();
+    let hint = '';
+    nodes.forEach((node, idx) => {
+      const nm = node.dataset.n, sz = SIZE[nm]; if (!sz) return;
+      const lat = node.classList.contains('slot-l') ? -0.9 : node.classList.contains('slot-r') ? 0.9 : 0;
+      const hx = worldAnchor.x, hy = worldAnchor.y;
+      const dx = hx * sz[1] + hy * lat, dy = hy * sz[1] - hx * lat, dz = -CAMH;
+      const dev0 = R[0] * dx + R[3] * dy + R[6] * dz, dev1 = R[1] * dx + R[4] * dy + R[7] * dz, depth = -(R[2] * dx + R[5] * dy + R[8] * dz);
+      node.classList.add('world');
+      if (depth < 0.3) { node.style.opacity = 0; node._behind = dev0 >= 0 ? 1 : -1; if (nm !== 'strom' && !hint) hint = node._behind > 0 ? '▸' : '◂'; return; }
+      const hp = f * sz[0] / depth, wp = hp * (ARATIO[nm] || 0.6);
+      const tx = W / 2 + f * dev0 / depth, ty = H / 2 - f * dev1 / depth;
+      const s = node._s || (node._s = { x: tx, y: ty, h: hp });
+      const k = 0.35; s.x += (tx - s.x) * k; s.y += (ty - s.y) * k; s.h += (hp - s.h) * k;
+      const w = s.h * (ARATIO[nm] || 0.6);
+      node.style.cssText = `left:0;top:0;right:auto;bottom:auto;margin:0;aspect-ratio:auto;width:${w}px;height:${s.h}px;opacity:1;transform:translate(${s.x - w / 2 - rect.left}px,${s.y - s.h - rect.top}px);`;
+      if (nm !== 'strom' && !hint && (s.x + w / 2 < 0 || s.x - w / 2 > W)) hint = s.x < W / 2 ? '◂' : '▸';
+    });
+    find.hidden = !hint;
+    if (hint) find.textContent = hint === '▸' ? 'Postavička je vpravo, otoč se ▸' : '◂ Postavička je vlevo, otoč se';
+  }
+  $('btn-place').addEventListener('click', () => { worldAnchor = null; });
 
   // klepnutí na "Dál" přeskočí právě mluvenou větu
   $('btn-skip').addEventListener('click', () => { if (cancelSpeak) cancelSpeak(); });
@@ -452,4 +509,5 @@
     window.__game = { get state() { return state; }, stations, setPos(p) { pos = p; onPos(); }, arrive };
   }
   init();
+  worldTick();
 })();
